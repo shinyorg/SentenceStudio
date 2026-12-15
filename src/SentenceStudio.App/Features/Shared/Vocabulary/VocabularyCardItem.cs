@@ -50,6 +50,11 @@ public partial class VocabularyCardItem : ObservableObject
     public string ResourcesText => LocalizationManager.Strings.Vocabulary_ResourcesCountFormat(this.AssociatedResources.Count);
     public string OrphanedText => LocalizationManager.Strings.Vocabulary_OrphanedBadge;
 
+    // the Vocabulary list view's DataGrid columns: its cells bind to the column's PropertyName
+    public double? Mastery => this.Progress?.MasteryScore;
+    public int Resources => this.AssociatedResources.Count;
+    public DateTime Updated => this.Word.UpdatedAt.ToLocalTime();
+
     public IReadOnlyList<string> TopTags => String.IsNullOrWhiteSpace(this.Word.Tags)
         ? []
         : this.Word.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(3).ToList();

@@ -131,32 +131,6 @@ public partial class VocabularyViewModel(
         this.loadedOnce = true;
         this.BuildFilterCategories();
         this.RestoreViewPreferences();
-        // TEMPCHECK-BEGIN
-        var tempMode = Environment.GetEnvironmentVariable("SS_VOCABCHECK");
-        if (tempMode is not null)
-        {
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(2500);
-                await MainThread.InvokeOnMainThreadAsync(async () =>
-                {
-                    this.SetViewMode(false);
-                    if (tempMode == "bulk")
-                    {
-                        this.EnterBulkEditMode();
-                        await Task.Delay(500);
-                        this.Words[0].IsSelected = true;
-                        this.Words[2].IsSelected = true;
-                        this.NotifyBulk();
-                        await Task.Delay(500);
-                        this.SetSort("updated");
-                        await Task.Delay(800);
-                        Console.WriteLine($"[vocabcheck] words={this.Words.Count} selected={string.Join(",", this.Words.Where(x => x.IsSelected).Select(x => x.TargetTerm))} text={this.BulkSelectedText}");
-                    }
-                });
-            });
-        }
-        // TEMPCHECK-END
         if (!String.IsNullOrWhiteSpace(this.Query))
         {
             this.searchSync = true;
