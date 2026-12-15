@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The original Shared/PlanSummaryCard: one day's plans and their activities, under the activity log's week row. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Shared.Plan"
+             x:Class="SentenceStudio.Features.Shared.Plan.PlanSummaryCard">
+
+    <VerticalStackLayout x:Name="Root" x:DataType="local:PlanSummaryModel" Spacing="4" Padding="0,12,0,0">
+        <BoxView Style="{StaticResource Divider}" Margin="0,0,0,8" />
+
+        <Grid ColumnDefinitions="*,Auto">
+            <Label Text="{Binding DateText}" Style="{StaticResource Body1Strong}" VerticalOptions="Center" />
+            <shiny:PillView Grid.Column="1" Text="{Binding BadgeText}" Type="{Binding BadgeType}" />
+        </Grid>
+
+        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Plans}" Spacing="2">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="local:PlanSummaryGroup">
+                    <VerticalStackLayout Spacing="2">
+                        <HorizontalStackLayout Spacing="4" Margin="0,8,0,2" IsVisible="{Binding ShowLabel}">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Stars}" Style="{StaticResource Icon}" FontSize="13" IsVisible="{Binding IsAdHoc}" />
+                            <Label Text="{Binding Label}" Style="{StaticResource Caption1}" />
+                        </HorizontalStackLayout>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:PlanSummaryEntry">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Padding="0,4">
+                                        <Label Text="{Binding StatusGlyph}" Style="{StaticResource Icon}" FontSize="14" TextColor="{Binding StatusColor}" />
+                                        <Ellipse Grid.Column="1" WidthRequest="10" HeightRequest="10" Fill="{Binding DotColor}" VerticalOptions="Center" />
+                                        <VerticalStackLayout Grid.Column="2" Spacing="0">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Body2}" />
+                                            <Label Text="{Binding Detail}" Style="{StaticResource Caption1}" LineBreakMode="TailTruncation" MaxLines="1" IsVisible="{Binding HasDetail}" />
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="3" Text="{Binding MinutesText}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <BoxView Style="{StaticResource Divider}" Margin="0,2" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding TotalLabel}" Style="{StaticResource Caption1}" />
+                            <Label Grid.Column="1" Text="{Binding TotalText}" Style="{StaticResource Caption1Strong}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+</ContentView>

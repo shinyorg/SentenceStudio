@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:controls="clr-namespace:SentenceStudio.Controls"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Vocab"
+             x:Class="SentenceStudio.Features.Activities.Vocab.ClozePage"
+             x:DataType="local:ClozeViewModel"
+             Title="{loc:Translate Activity_Cloze}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="1" Command="{Binding PickChoiceCommand}" CommandParameter="1" Description="{loc:Translate Shortcuts_PickChoice1}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="2" Command="{Binding PickChoiceCommand}" CommandParameter="2" Description="{loc:Translate Shortcuts_PickChoice2}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="3" Command="{Binding PickChoiceCommand}" CommandParameter="3" Description="{loc:Translate Shortcuts_PickChoice3}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="4" Command="{Binding PickChoiceCommand}" CommandParameter="4" Description="{loc:Translate Shortcuts_PickChoice4}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding AdvanceCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding PreviousSentenceCommand}" Description="{loc:Translate Shortcuts_PreviousItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding NextSentenceCommand}" Description="{loc:Translate Shortcuts_NextItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <controls:ActivityTimerView Grid.Row="0" IsActive="{Binding TimerActive}" IsVisible="{Binding TimerActive}" Margin="16,8,16,0" HorizontalOptions="End" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="720">
+
+                <!-- summary -->
+                <VerticalStackLayout IsVisible="{Binding ShowSessionSummary}" Spacing="16" Margin="0,24,0,0">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Fact_check}" FontSize="26" />
+                        <Label Style="{StaticResource Title1}" Text="{loc:Translate Common_SessionComplete}" />
+                    </HorizontalStackLayout>
+                    <Border Style="{StaticResource Card}" Padding="20" MinimumWidthRequest="340" HorizontalOptions="Center">
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
+                            <VerticalStackLayout>
+                                <Label Style="{StaticResource ScoreValue}" Text="{Binding SessionCorrectCount}" TextColor="{StaticResource Success}" />
+                                <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate Common_Correct}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Style="{StaticResource ScoreValue}" Text="{Binding IncorrectCount}" TextColor="{StaticResource Danger}" />
+                                <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate Common_Incorrect}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2">
+                                <Label Style="{StaticResource ScoreValue}" Text="{Binding AccuracyText}" />
+                                <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate Common_Accuracy}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                    <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate Common_ContinuePractice}" Command="{Binding ContinueAfterSummaryCommand}" HorizontalOptions="Center" />
+                    <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Done}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <!-- loading -->
+                <VerticalStackLayout IsVisible="{Binding IsBusy}" Spacing="12" Margin="0,80,0,0">
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" HorizontalOptions="Center" />
+                    <Label Style="{StaticResource Body1}" Text="{loc:Translate Cloze_LoadingSentences}" HorizontalTextAlignment="Center" Opacity="0.75" />
+                </VerticalStackLayout>
+
+                <!-- the sentence with its blank -->
+                <VerticalStackLayout IsVisible="{Binding ShowSentence}" Spacing="8" Padding="4,12">
+                    <Label Style="{StaticResource LargeTitle}" FontAttributes="None" Text="{Binding DisplaySentence}" LineHeight="1.3" AutomationId="cloze-sentence" />
+                    <Label Style="{StaticResource Body2}" Text="{Binding TranslationHint}" IsVisible="{Binding HasTranslationHint}" Opacity="0.75" />
+                </VerticalStackLayout>
+
+                <Border IsVisible="{Binding ShowFeedback}" Style="{StaticResource VocabFeedbackDanger}">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding LastWasCorrect}" Value="True">
+                            <Setter Property="Style" Value="{StaticResource VocabFeedbackSuccess}" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Label Style="{StaticResource Body1}" Text="{Binding FeedbackMessage}" />
+                </Border>
+
+                <!-- nothing loaded (or the load failed) -->
+                <VerticalStackLayout IsVisible="{Binding ShowEmpty}" Spacing="16" Margin="0,60,0,0">
+                    <Label Style="{StaticResource Body1}" Text="{Binding EmptyText}" HorizontalTextAlignment="Center" Opacity="0.75" />
+                    <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_GoBack}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- input bar: choices, answer and mode, previous / next -->
+        <Border Grid.Row="2" Style="{StaticResource ActivityBar}" IsVisible="{Binding ShowInputBar}">
+            <VerticalStackLayout Spacing="10" MaximumWidthRequest="720">
+                <FlexLayout Wrap="Wrap" IsVisible="{Binding ShowChoices}" BindableLayout.ItemsSource="{Binding GuessOptions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:QuizChoiceItem">
+                            <Button Style="{StaticResource VocabChoiceButton}" FontSize="17" Padding="14,8" Margin="0,0,8,8"
+                                    Text="{Binding DisplayText}" InputTransparent="{Binding IsLocked}" Command="{Binding SelectCommand}" CommandParameter="{Binding .}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding State}" Value="{x:Static local:ChoiceState.Selected}">
+                                        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        <Setter Property="BorderWidth" Value="2" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Button" Binding="{Binding State}" Value="{x:Static local:ChoiceState.Correct}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Success}" />
+                                        <Setter Property="BorderColor" Value="{StaticResource Success}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Button" Binding="{Binding State}" Value="{x:Static local:ChoiceState.Wrong}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                                        <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <shiny:TextEntry Text="{Binding UserInput}" Placeholder="{loc:Translate Cloze_TypeMissingWord}" FontSize="18" IsVisible="{Binding IsTextMode}"
+                                     IsAutoCompleteEnabled="False" ReturnType="Go" CompletedCommand="{Binding SubmitCommand}" AutomationId="cloze-input" />
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="{Binding ModeToggleText}" Command="{Binding ToggleModeCommand}" />
+                    <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Text="{loc:Translate Common_GoLabel}" Command="{Binding SubmitCommand}" IsEnabled="{Binding CanSubmit}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Chevron_left}" Command="{Binding PreviousSentenceCommand}" IsEnabled="{Binding CanGoPrevious}" />
+                    <Label Grid.Column="1" Style="{StaticResource Body2}" Text="{Binding CounterText}" HorizontalTextAlignment="Center" VerticalOptions="Center" Opacity="0.75" />
+                    <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Chevron_right}" Command="{Binding NextSentenceCommand}" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

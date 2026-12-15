@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Resources"
+                        x:Class="SentenceStudio.Features.Resources.ResourceAddPage"
+                        x:DataType="local:ResourceAddViewModel"
+                        Title="{loc:Translate ResourceAdd_Title}"
+                        IsLoading="{Binding IsSaving}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Save}" Command="{Binding SaveCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Save}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:TableView MaximumWidthRequest="960">
+        <shiny:TableRoot>
+            <shiny:TableSection Title="{loc:Translate ResourceAdd_BasicInfo}">
+                <shiny:EntryCell Title="{loc:Translate ResourceAdd_TitleLabel}" ValueText="{Binding ResourceTitle, Mode=TwoWay}" Placeholder="{loc:Translate ResourceAdd_TitlePlaceholder}" />
+                <shiny:CustomCell UseFullSize="True">
+                    <shiny:CustomCell.CustomContent>
+                        <VerticalStackLayout Padding="16,8">
+                            <Label Text="{loc:Translate ResourceAdd_DescriptionLabel}" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource EditorFrame}">
+                                <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="72" Text="{Binding Description, Mode=TwoWay}" Placeholder="{loc:Translate ResourceAdd_DescriptionPlaceholder}" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+                <shiny:TextPickerCell Title="{loc:Translate ResourceAdd_MediaTypeLabel}" ItemsSource="{Binding MediaTypes}" SelectedItem="{Binding MediaType, Mode=TwoWay}" />
+                <shiny:TextPickerCell Title="{loc:Translate ResourceAdd_LanguageLabel}" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language, Mode=TwoWay}" />
+                <shiny:EntryCell Title="{loc:Translate ResourceAdd_TagsLabel}" ValueText="{Binding Tags, Mode=TwoWay}" Placeholder="{loc:Translate ResourceAdd_TagsPlaceholder}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate ResourceAdd_MediaContent}" IsVisible="{Binding HasMediaContent}">
+                <shiny:EntryCell Title="{loc:Translate ResourceAdd_MediaUrlLabel}" ValueText="{Binding MediaUrl, Mode=TwoWay}" Placeholder="https://..." Keyboard="Url" />
+                <shiny:CustomCell UseFullSize="True">
+                    <shiny:CustomCell.CustomContent>
+                        <VerticalStackLayout Padding="16,8" Spacing="12">
+                            <VerticalStackLayout>
+                                <Label Text="{loc:Translate ResourceAdd_TranscriptLabel}" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource EditorFrame}">
+                                    <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="110" Text="{Binding Transcript, Mode=TwoWay}" Placeholder="{loc:Translate ResourceAdd_TranscriptPlaceholder}" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="{loc:Translate ResourceAdd_TranslationLabel}" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource EditorFrame}">
+                                    <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="110" Text="{Binding Translation, Mode=TwoWay}" Placeholder="{loc:Translate ResourceAdd_TranslationPlaceholder}" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate ResourceAdd_VocabularySection}" FooterText="{Binding WordsAddedText}" FooterVisible="{Binding HasWords}">
+                <shiny:CustomCell UseFullSize="True">
+                    <shiny:CustomCell.CustomContent>
+                        <VerticalStackLayout Padding="16,8" Spacing="12">
+                            <VerticalStackLayout>
+                                <Label Text="{loc:Translate ResourceAdd_PasteVocabLabel}" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource EditorFrame}">
+                                    <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="120" Text="{Binding VocabList, Mode=TwoWay}" Placeholder="{loc:Translate ResourceAdd_VocabPlaceholder}" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="12" RowSpacing="8">
+                                <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding DelimiterIndex, Mode=TwoWay}">
+                                    <shiny:ShinyButton Text="{loc:Translate ResourceAdd_CommaDelimiter}" Appearance="Outlined" />
+                                    <shiny:ShinyButton Text="{loc:Translate ResourceAdd_TabDelimiter}" Appearance="Outlined" />
+                                </shiny:ButtonGroup>
+                                <BoxView shiny:ShinyFlexLayout.Grow="1" HeightRequest="0" Color="Transparent" />
+                                <Button Text="{loc:Translate ResourceAdd_ImportVocabulary}" Style="{StaticResource SecondaryButton}" Command="{Binding ImportVocabularyCommand}" />
+                            </shiny:ShinyFlexLayout>
+                            <Label Text="{loc:Translate ResourceAdd_OrImportFile}" Style="{StaticResource FieldLabel}" />
+                            <HorizontalStackLayout Spacing="12">
+                                <shiny:ShinyButton Text="{loc:Translate ResourceAdd_ChooseFile}" Appearance="Outlined" Command="{Binding ImportFileCommand}">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Upload_file}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                                <Label Text="{Binding FileImportStatus}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+            </shiny:TableSection>
+
+            <shiny:TableSection ItemsSource="{Binding Words}" IsVisible="{Binding HasWords}">
+                <shiny:TableSection.ItemTemplate>
+                    <DataTemplate x:DataType="local:DraftWord">
+                        <shiny:CustomCell UseFullSize="True">
+                            <shiny:CustomCell.CustomContent>
+                                <Grid ColumnDefinitions="*,*,130,Auto" ColumnSpacing="12" Padding="16,4">
+                                    <Label Text="{Binding Target}" Style="{StaticResource Body2Strong}" VerticalOptions="Center" />
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Native}" Style="{StaticResource Body2}" />
+                                        <Label Text="{Binding Tags}" Style="{StaticResource Caption2}" />
+                                    </VerticalStackLayout>
+                                    <Picker Grid.Column="2" ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type, Mode=TwoWay}" VerticalOptions="Center" />
+                                    <Button Grid.Column="3" Text="{x:Static fonts:MaterialSymbolsFont.Close}" Style="{StaticResource IconButton}" TextColor="{StaticResource Danger}"
+                                            Command="{Binding RemoveCommand}" />
+                                </Grid>
+                            </shiny:CustomCell.CustomContent>
+                        </shiny:CustomCell>
+                    </DataTemplate>
+                </shiny:TableSection.ItemTemplate>
+            </shiny:TableSection>
+
+            <shiny:TableSection>
+                <shiny:ButtonCell Title="{loc:Translate ResourceAdd_SaveResource}" Command="{Binding SaveCommand}" />
+            </shiny:TableSection>
+        </shiny:TableRoot>
+    </shiny:TableView>
+</shiny:ShinyContentPage>

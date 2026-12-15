@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+                        x:Class="SentenceStudio.Features.Activities.Language.ShadowingPage"
+                        x:DataType="local:ShadowingViewModel"
+                        Title="{loc:Translate Activity_Shadowing}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding TogglePlaybackCommand}" Description="{loc:Translate Shortcuts_PlayAudio}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding PreviousCommand}" Description="{loc:Translate Shortcuts_PreviousItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding NextCommand}" Description="{loc:Translate Shortcuts_NextItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding NextCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate Shadowing_GeneratingSentences}" Style="{StaticResource Body1}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="AiNotConfigured">
+                <controls:AiNotConfiguredView />
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24">
+                    <Label Text="{loc:Translate Shadowing_NoSentences}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollView>
+                        <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="760">
+                            <controls:ActivityTimerView IsActive="{Binding ShowTimer}" TargetMinutes="{Binding TimerMinutes}" IsVisible="{Binding ShowTimer}" />
+
+                            <!-- the sentence -->
+                            <Border Style="{StaticResource Card}" Padding="24">
+                                <VerticalStackLayout Spacing="8">
+                                    <Label Text="{Binding CurrentSentence.TargetLanguageText}" Style="{StaticResource Headline}" />
+                                    <Label Text="{Binding CurrentSentence.NativeLanguageText}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                                           IsVisible="{Binding ShowNativeText}" />
+                                    <Label Text="{Binding CurrentSentence.PronunciationNotes}" Style="{StaticResource Caption1}" FontAttributes="Italic"
+                                           HorizontalTextAlignment="Center" IsVisible="{Binding HasNotes}" />
+                                    <shiny:ShinyButton Text="{Binding TranslationToggleText}" Appearance="Text" HorizontalOptions="Center"
+                                                       Command="{Binding ToggleTranslationCommand}" IsVisible="{Binding HasNativeText}" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <!-- the clip -->
+                            <controls:WaveformDisplay IsVisible="{Binding HasWaveform}" WaveformData="{Binding WaveformData}" Duration="{Binding AudioDuration}"
+                                                      CurrentPosition="{Binding PlaybackPosition}" PositionChangedCommand="{Binding SeekCommand}" />
+
+                            <Border Style="{StaticResource Card}" Padding="12" IsVisible="{Binding HasAudioIssue}">
+                                <HorizontalStackLayout Spacing="8">
+                                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Warning}" Style="{StaticResource Icon}" TextColor="{StaticResource Warning}" />
+                                    <Label Text="{Binding AudioIssue}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Border>
+
+                            <!-- say it back -->
+                            <Border Style="{StaticResource Card}" Padding="16" IsVisible="{Binding HasAttempt}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="You said" Style="{StaticResource Caption1}" />
+                                        <Label Text="{Binding Heard}" Style="{StaticResource Body1}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding MatchPercent, StringFormat='{0}%'}" Style="{StaticResource ScoreValue}" TextColor="{Binding MatchColor}" />
+                                        <Label Text="{loc:Translate Common_Accuracy}" Style="{StaticResource ScoreCaption}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                            <Label Text="{Binding RecordIssue}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" IsVisible="{Binding HasRecordIssue}" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <!-- transport -->
+                    <Border Grid.Row="1" Style="{StaticResource ActivityBar}">
+                        <VerticalStackLayout Spacing="8" MaximumWidthRequest="760">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <shiny:ShinyButton Text="{loc:Translate Shadowing_Prev}" LeftMotionIcon="chevron-left" Appearance="Outlined"
+                                                   Command="{Binding PreviousCommand}" IsEnabled="{Binding CanGoBack}" />
+                                <HorizontalStackLayout Grid.Column="1" Spacing="8" HorizontalOptions="Center">
+                                    <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding SpeedIndex, Mode=TwoWay}" IsEnabled="{Binding CanPlay}" VerticalOptions="Center">
+                                        <shiny:ShinyButton Text="{loc:Translate Shadowing_Slow}" />
+                                        <shiny:ShinyButton Text="{loc:Translate Shadowing_Normal}" />
+                                    </shiny:ButtonGroup>
+                                    <shiny:ShinyButton LeftMotionIcon="{Binding PlayIcon}" CornerRadius="22" ContentPadding="12" AutoBusy="False"
+                                                       IsBusy="{Binding IsBuffering}" Command="{Binding TogglePlaybackCommand}" IsEnabled="{Binding CanPlay}" />
+                                    <shiny:ShinyButton LeftMotionIcon="{Binding RecordIcon}" CornerRadius="22" ContentPadding="12" AutoBusy="False" Type="Secondary"
+                                                       Command="{Binding RecordCommand}" IsVisible="{Binding CanRecord}" />
+                                </HorizontalStackLayout>
+                                <shiny:ShinyButton Grid.Column="2" Text="{loc:Translate Shadowing_Next}" RightMotionIcon="chevron-right" Appearance="Outlined"
+                                                   Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}" />
+                            </Grid>
+                            <Label Text="{Binding Counter}" Style="{StaticResource Caption1}" HorizontalOptions="Center" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+</shiny:ShinyContentPage>

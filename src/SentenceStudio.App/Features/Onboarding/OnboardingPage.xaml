@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Onboarding"
+             x:Class="SentenceStudio.Features.Onboarding.OnboardingPage"
+             x:DataType="local:OnboardingViewModel"
+             Shell.FlyoutBehavior="Disabled"
+             Title="{loc:Translate Onboarding_Welcome}">
+
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior IsVisible="False" IsEnabled="False" />
+    </Shell.BackButtonBehavior>
+
+    <shiny:Wizard x:Name="Steps"
+                  CurrentStep="{Binding CurrentStep, Mode=TwoWay}"
+                  ProgressStyle="Dots"
+                  ShowStepTitles="False"
+                  BackText="{loc:Translate Onboarding_Back}"
+                  NextText="{loc:Translate Onboarding_Next}"
+                  CanGoBack="{Binding IsNotCreatingContent}"
+                  CanGoNext="{Binding IsNotCreatingContent}"
+                  FinishedCommand="{Binding FinishOnboardingCommand}"
+                  MaximumWidthRequest="600"
+                  Padding="16">
+
+        <!-- welcome -->
+        <shiny:WizardStep Name="Welcome" Title="{loc:Translate Onboarding_Welcome}" NextText="{loc:Translate Onboarding_GetStarted}">
+            <VerticalStackLayout Spacing="16" VerticalOptions="Center" Padding="0,40">
+                <Label Text="{loc:Translate Onboarding_Welcome}" Style="{StaticResource LargeTitle}" HorizontalTextAlignment="Center" />
+                <Label Text="{loc:Translate Onboarding_SetupJourney}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+            </VerticalStackLayout>
+        </shiny:WizardStep>
+
+        <!-- native language -->
+        <shiny:WizardStep Name="Native" Title="{loc:Translate Onboarding_NativeLanguage}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="0,24">
+                    <Label Text="{loc:Translate Onboarding_NativeLanguage}" Style="{StaticResource Title1}" />
+                    <shiny:ChipGroup ItemsSource="{Binding Languages}" SelectedItem="{Binding NativeLanguage, Mode=TwoWay}" HorizontalSpacing="10" VerticalSpacing="10" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:WizardStep>
+
+        <!-- target language -->
+        <shiny:WizardStep Name="Target" Title="{loc:Translate Onboarding_TargetLanguage}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="0,24">
+                    <Label Text="{loc:Translate Onboarding_TargetLanguage}" Style="{StaticResource Title1}" />
+                    <shiny:ChipGroup ItemsSource="{Binding TargetLanguages}" SelectedItem="{Binding TargetLanguage, Mode=TwoWay}" HorizontalSpacing="10" VerticalSpacing="10" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:WizardStep>
+
+        <!-- name -->
+        <shiny:WizardStep Name="Name" Title="{loc:Translate Onboarding_YourName}" IsValid="{Binding HasName}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="0,24">
+                    <Label Text="{loc:Translate Onboarding_YourName}" Style="{StaticResource Title1}" />
+                    <shiny:TextEntry Text="{Binding Name, Mode=TwoWay}" Placeholder="{loc:Translate Onboarding_EnterName}" FontSize="18" />
+
+                    <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsLoadingNames}">
+                        <ActivityIndicator IsRunning="{Binding IsLoadingNames}" HeightRequest="16" WidthRequest="16" />
+                        <Label Text="{loc:Translate Onboarding_GeneratingNames}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasSuggestedNames}">
+                        <Label Text="{loc:Translate Onboarding_OrChooseSuggested}" Style="{StaticResource Caption1}" />
+                        <shiny:ChipGroup ItemsSource="{Binding SuggestedNames}" SelectionMode="None" ChipTappedCommand="{Binding PickNameCommand}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:WizardStep>
+
+        <!-- learning preferences -->
+        <shiny:WizardStep Name="Preferences" Title="{loc:Translate Onboarding_LearningPreferences}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="12" Padding="0,24">
+                    <Label Text="{loc:Translate Onboarding_LearningPreferences}" Style="{StaticResource Title1}" />
+                    <Label Text="{loc:Translate Onboarding_StudyDuration}" Style="{StaticResource Body2}" Margin="0,8,0,0" />
+                    <shiny:ChipGroup ItemsSource="{Binding SessionOptions}" SelectedItem="{Binding PreferredSessionMinutes, Mode=TwoWay}">
+                        <shiny:ChipGroup.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <Label Text="{Binding ., StringFormat='{0} min'}" />
+                            </DataTemplate>
+                        </shiny:ChipGroup.ItemTemplate>
+                    </shiny:ChipGroup>
+                    <Label Text="{loc:Translate Onboarding_TargetLevel}" Style="{StaticResource Body2}" Margin="0,16,0,0" />
+                    <shiny:ChipGroup ItemsSource="{Binding CefrLevels}" SelectedItem="{Binding TargetCefrLevel, Mode=TwoWay}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:WizardStep>
+
+        <!-- finish: starter content, or skip (the wizard's Finish) -->
+        <shiny:WizardStep Name="Finish" Title="{loc:Translate Onboarding_AllSet}" NextText="{loc:Translate Onboarding_SkipSetup}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="0,40">
+                    <Label Text="{loc:Translate Onboarding_AllSet}" Style="{StaticResource Title1}" HorizontalTextAlignment="Center" />
+                    <Label Text="{loc:Translate Onboarding_CreateStarterContent}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+
+                    <Border Style="{StaticResource Card}" Padding="20" IsVisible="{Binding IsCreatingContent}">
+                        <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding ContentTasks}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:OnboardingTask">
+                                    <Grid ColumnDefinitions="24,*" ColumnSpacing="8">
+                                        <ActivityIndicator IsRunning="{Binding IsRunning}" IsVisible="{Binding IsRunning}" HeightRequest="18" WidthRequest="18" />
+                                        <Label Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="20" TextColor="{Binding GlyphColor}"
+                                               IsVisible="{Binding IsRunning, Converter={x:Static local:OnboardingConverters.Not}}" />
+                                        <Label Grid.Column="1" Text="{Binding Text}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <shiny:ShinyButton Text="{loc:Translate Onboarding_CreateStarter}" LeftMotionIcon="rocket" HorizontalOptions="Center"
+                                       IsVisible="{Binding IsNotCreatingContent}"
+                                       Command="{Binding CreateStarterContentCommand}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:WizardStep>
+    </shiny:Wizard>
+</ContentPage>

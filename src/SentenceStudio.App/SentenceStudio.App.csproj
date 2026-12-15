@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        The whole UI: Shiny.Maui.Shell navigation, XAML pages on Shiny.Maui.Controls, view models. Portable net11.0,
+        drawn by Platform.Maui.Skia on every head (each head project adds its host package and platform services).
+    -->
+    <PropertyGroup>
+        <TargetFramework>$(BaseTargetFramework)</TargetFramework>
+        <RootNamespace>SentenceStudio</RootNamespace>
+        <UseMaui>false</UseMaui>
+        <SingleProject>false</SingleProject>
+        <MauiXamlInflator>SourceGen</MauiXamlInflator>
+        <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
+        <ShinyMauiShell_GenerateAiExtensions>true</ShinyMauiShell_GenerateAiExtensions>
+        <NoWarn>$(NoWarn);SHINY101;SHINY102;SHINY103;SHINY104;SHINY105</NoWarn>
+        <ShinyDIExtensionMethodName>AddSentenceStudioAppServices</ShinyDIExtensionMethodName>
+        <ShinyDIExtensionNamespace>SentenceStudio</ShinyDIExtensionNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="Shiny.Extensions.DependencyInjection" />
+        <PackageReference Include="Shiny.Maui.Shell" />
+        <PackageReference Include="Shiny.Maui.Shell.ShinyDialogs" />
+        <PackageReference Include="Shiny.Maui.Controls" />
+        <PackageReference Include="Shiny.Maui.Controls.Markdown" />
+        <!-- tray icon and global hot keys (Desktop/). The macOS head opts out of the Skia host's portable swap for it. -->
+        <PackageReference Include="Shiny.Maui.Controls.Desktop" />
+        <PackageReference Include="Shiny.AiConversation.Maui" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- the tray icon's images (Desktop/TrayImages), embedded so every desktop head has them without packaging -->
+        <EmbeddedResource Include="Desktop/*.png" LogicalName="SentenceStudio.Desktop.%(Filename)%(Extension)" />
+        <!-- VideoWatching's YouTube IFrame Player API page, loaded into the WebView as HTML -->
+        <EmbeddedResource Include="Features/Channels/YouTubePlayer.html" LogicalName="SentenceStudio.YouTubePlayer.html" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia/Platform.Maui.Skia.csproj" />
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Drawn.Skia/Platform.Maui.Drawn.Skia.csproj" />
+        <ProjectReference Include="$(MauiPlatformsSrc)Shiny.Maui.Controls.Drawn/Shiny.Maui.Controls.Drawn.csproj" />
+        <ProjectReference Include="../SentenceStudio.Core/SentenceStudio.Core.csproj" />
+    </ItemGroup>
+
+    <!-- every {loc:Translate Key} in XAML must exist in AppResources.resx (build error SS1001) -->
+    <Import Project="Localization/TranslateKeys.targets" />
+
+</Project>

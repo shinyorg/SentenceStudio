@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+                        xmlns:lookup="clr-namespace:SentenceStudio.Features.Shared.WordLookup"
+                        x:Class="SentenceStudio.Features.Activities.Language.ReadingPage"
+                        x:DataType="local:ReadingViewModel"
+                        Title="{loc:Translate Activity_Reading}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding TogglePlaybackCommand}" Description="{loc:Translate Shortcuts_PlayAudio}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding PreviousSentenceCommand}" Description="{loc:Translate Shortcuts_PreviousItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding NextSentenceCommand}" Description="{loc:Translate Shortcuts_NextItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate Reading_LoadingPassage}" Style="{StaticResource Body1}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Error">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24">
+                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Warning}" Style="{StaticResource Icon}" FontSize="48"
+                           TextColor="{StaticResource Warning}" HorizontalOptions="Center" />
+                    <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24">
+                    <Label Text="{loc:Translate Reading_NoContent}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <!-- header: title, plan timer, audio status -->
+                    <VerticalStackLayout Grid.Row="0" Padding="16,12,16,4" Spacing="8">
+                        <Label Text="{Binding ResourceTitle}" Style="{StaticResource Title2}" />
+                        <controls:ActivityTimerView IsActive="{Binding ShowTimer}" TargetMinutes="{Binding TimerMinutes}" IsVisible="{Binding ShowTimer}" />
+                        <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding ShowAudioBanner}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <ActivityIndicator IsRunning="{Binding IsGeneratingAudio}" IsVisible="{Binding IsGeneratingAudio}" WidthRequest="20" HeightRequest="20" />
+                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Warning}" Style="{StaticResource Icon}" TextColor="{StaticResource Warning}" IsVisible="{Binding AudioFailed}" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                    <Label Text="{Binding AudioStatusText}" Style="{StaticResource Body2}" />
+                                    <shiny:ProgressBar Value="{Binding AudioProgress}" Maximum="1" TrackHeight="4" IsVisible="{Binding IsGeneratingAudio}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- the passage -->
+                    <ScrollView Grid.Row="1">
+                        <controls:InteractiveText Margin="16,8,16,24"
+                                                  MaximumWidthRequest="820"
+                                                  Sentences="{Binding Sentences}"
+                                                  VocabularyWords="{Binding VocabularyWords}"
+                                                  FocusVocabularyIds="{Binding FocusIds}"
+                                                  TextSize="{Binding FontSize}"
+                                                  SelectedSentenceIndex="{Binding CurrentSentenceIndex}"
+                                                  WordTappedCommand="{Binding Lookup.WordTappedCommand}"
+                                                  VocabularyWordTappedCommand="{Binding Lookup.VocabularyWordTappedCommand}"
+                                                  SentenceTappedCommand="{Binding SentenceTappedCommand}"
+                                                  SentenceDoubleTappedCommand="{Binding SentenceDoubleTappedCommand}" />
+                    </ScrollView>
+
+                    <!-- transport, speed and font size -->
+                    <Border Grid.Row="2" Style="{StaticResource ActivityBar}">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                            <Button Grid.Column="0" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Skip_previous}"
+                                    Command="{Binding PreviousSentenceCommand}" IsEnabled="{Binding IsAudioLoaded}" />
+                            <shiny:ShinyButton Grid.Column="1" LeftMotionIcon="{Binding PlayIcon}" ContentPadding="10" CornerRadius="22"
+                                               AutoBusy="False" Command="{Binding TogglePlaybackCommand}" IsEnabled="{Binding CanPlay}" />
+                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Skip_next}"
+                                    Command="{Binding NextSentenceCommand}" IsEnabled="{Binding IsAudioLoaded}" />
+                            <Label Grid.Column="3" Text="{Binding SentenceCounter}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                            <Label Grid.Column="4" Text="{Binding TimeText}" Style="{StaticResource Caption1}" VerticalOptions="Center"
+                                   HorizontalOptions="End" IsVisible="{Binding IsAudioLoaded}" />
+                            <Picker Grid.Column="5" ItemsSource="{Binding Speeds}" SelectedItem="{Binding SelectedSpeed}" WidthRequest="80" VerticalOptions="Center" />
+                            <HorizontalStackLayout Grid.Column="6" Spacing="4" VerticalOptions="Center">
+                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Format_size}" Style="{StaticResource Icon}" FontSize="18" />
+                                <shiny:Slider Value="{Binding FontSize}" Minimum="14" Maximum="40" Step="2" WidthRequest="110" ShowTooltip="False" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+
+    <shiny:ShinyContentPage.Panels>
+        <!-- word lookup (shared with VideoWatching) -->
+        <shiny:FloatingPanel IsOpen="{Binding Lookup.IsWordPanelOpen, Mode=TwoWay}" FitContent="True">
+            <lookup:WordLookupPanel BindingContext="{Binding Lookup}" />
+        </shiny:FloatingPanel>
+    </shiny:ShinyContentPage.Panels>
+</shiny:ShinyContentPage>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Plain net11.0: there is no Linux target framework. Publish with a runtime identifier (linux-x64 or
+             linux-arm64), self-contained or not. -->
+        <TargetFramework>$(BaseTargetFramework)</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
+        <PackageReference Include="Shiny.AiConversation.Stores.SqliteDocDb" />
+        <!-- PulseAudio/PipeWire capture and playback (IAudioSource/IAudioPlayer) -->
+        <PackageReference Include="Shiny.Audio.Linux" />
+        <!-- On-device speech to text: Linux has no OS recognizer -->
+        <PackageReference Include="Shiny.Speech.Whisper" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.Linux/Platform.Maui.Skia.Linux.csproj" />
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.Linux.Essentials/Platform.Maui.Skia.Linux.Essentials.csproj" />
+    </ItemGroup>
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.Linux/buildTransitive/Platform.Maui.Skia.Linux.targets" />
+
+</Project>

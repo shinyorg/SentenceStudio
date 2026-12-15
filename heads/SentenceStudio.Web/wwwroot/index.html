@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Sentence Studio</title>
+    <style>
+        html, body { margin: 0; height: 100%; background: #FEFBFF; }
+        @media (prefers-color-scheme: dark) { html, body { background: #141218; } }
+        #maui-loading { position: fixed; inset: 0; display: grid; place-items: center; font: 15px system-ui, sans-serif; color: #625B71; }
+    </style>
+    <!-- Filled at build time with the .NET runtime scripts' content-hashed names (OverrideHtmlAssetPlaceholders). -->
+    <script type="importmap"></script>
+    <script type="module">
+        import { dotnet } from './_framework/dotnet.js';
+
+        // every culture's satellite assembly (ko/SentenceStudio.Core.resources.dll): the browser runtime otherwise loads
+        // only the startup culture's, so switching the language in Settings would stay in English
+        const { runMain } = await dotnet.withConfig({ loadAllSatelliteResources: true }).create();
+        await runMain();
+    </script>
+</head>
+<body>
+    <div id="maui-loading">Starting Sentence Studio…</div>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyShell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                  xmlns:shiny="clr-namespace:Shiny;assembly=Shiny.Maui.Shell"
+                  xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                  xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                  xmlns:dashboard="clr-namespace:SentenceStudio.Features.Dashboard"
+                  xmlns:settings="clr-namespace:SentenceStudio.Features.Settings"
+                  xmlns:p0="clr-namespace:SentenceStudio.Features.ActivityLog"
+                  xmlns:p1="clr-namespace:SentenceStudio.Features.Resources"
+                  xmlns:p2="clr-namespace:SentenceStudio.Features.Vocabulary"
+                  xmlns:p3="clr-namespace:SentenceStudio.Features.MinimalPairs"
+                  xmlns:p4="clr-namespace:SentenceStudio.Features.Skills"
+                  xmlns:p5="clr-namespace:SentenceStudio.Features.Import"
+                  xmlns:p6="clr-namespace:SentenceStudio.Features.Channels"
+                  xmlns:p7="clr-namespace:SentenceStudio.Features.Coach"
+                  xmlns:p8="clr-namespace:SentenceStudio.Features.Profile"
+                  xmlns:fb="clr-namespace:SentenceStudio.Features.Feedback"
+                  x:Class="SentenceStudio.AppShell"
+                  FlyoutBehavior="Flyout"
+                  Title="Sentence Studio">
+
+    <!--
+        The original NavMenu, in its order. Each area's page adds its FlyoutItem here, with Route matching the
+        view model's [ShellMap(..., registerRoute: false)].
+    -->
+    <FlyoutItem Title="{loc:Translate Nav_Dashboard}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Home}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="Dashboard" ContentTemplate="{DataTemplate dashboard:DashboardPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_Activity}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.History}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="ActivityLogTab" ContentTemplate="{DataTemplate p0:ActivityLogPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_LearningResources}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Library_books}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="ResourcesTab" ContentTemplate="{DataTemplate p1:ResourcesPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_Vocabulary}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Dictionary}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="VocabularyTab" ContentTemplate="{DataTemplate p2:VocabularyPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_MinimalPairs}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Graphic_eq}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="MinimalPairsTab" ContentTemplate="{DataTemplate p3:MinimalPairsPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_Skills}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Psychology}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="SkillsTab" ContentTemplate="{DataTemplate p4:SkillsPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_ImportContent}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Upload_file}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="ImportContentTab" ContentTemplate="{DataTemplate p5:ImportContentPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_MediaImport}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Smart_display}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="MediaImportTab" ContentTemplate="{DataTemplate p6:MediaImportPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Coach_Title}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Forum}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="CoachTab" ContentTemplate="{DataTemplate p7:CoachPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_Profile}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Person}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="ProfileTab" ContentTemplate="{DataTemplate p8:ProfilePage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_Settings}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Settings}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="Settings" ContentTemplate="{DataTemplate settings:AppSettingsPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="{loc:Translate Nav_Feedback}">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Rate_review}" />
+        </FlyoutItem.Icon>
+        <ShellContent Route="FeedbackTab" ContentTemplate="{DataTemplate fb:FeedbackPage}" />
+    </FlyoutItem>
+
+</shiny:ShinyShell>

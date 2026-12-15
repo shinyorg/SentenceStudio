@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The original's "Seoul Pop" default theme and its ss-* type scale, as MAUI keys. Every page uses these keys and never
+    hard-codes a colour or font size; add a key here (not a local one) when a page needs a new shared look.
+    Colours: {AppThemeBinding Light={StaticResource X}, Dark={StaticResource XDark}}, or the Theme* styles below.
+-->
+<ResourceDictionary x:Class="SentenceStudio.Resources.Styles.AppStyles"
+                    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <Color x:Key="Primary">#1E4DFF</Color>
+    <Color x:Key="PrimaryDark">#6B8CFF</Color>
+    <Color x:Key="OnPrimary">#FFFFFF</Color>
+    <Color x:Key="OnPrimaryDark">#081022</Color>
+    <Color x:Key="Secondary">#12B886</Color>
+    <Color x:Key="SecondaryDark">#21D6A4</Color>
+    <Color x:Key="Accent">#FF6A3D</Color>
+    <Color x:Key="AccentDark">#FF7A4D</Color>
+    <Color x:Key="Danger">#E13B30</Color>
+    <Color x:Key="Warning">#F59F00</Color>
+    <Color x:Key="Success">#12B886</Color>
+
+    <Color x:Key="PageBackground">#F7F8FF</Color>
+    <Color x:Key="PageBackgroundDark">#060913</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+    <Color x:Key="SurfaceDark">#0C1222</Color>
+    <Color x:Key="SurfaceAlt">#EEF1FF</Color>
+    <Color x:Key="SurfaceAltDark">#121B33</Color>
+    <Color x:Key="SurfaceElevated">#FCFDFF</Color>
+    <Color x:Key="SurfaceElevatedDark">#1A2545</Color>
+    <Color x:Key="Border">#D6DAF0</Color>
+    <Color x:Key="BorderDark">#263457</Color>
+
+    <Color x:Key="Text">#0B0D12</Color>
+    <Color x:Key="TextDark">#F8FAFF</Color>
+    <Color x:Key="TextSecondary">#394150</Color>
+    <Color x:Key="TextSecondaryDark">#C6D0E7</Color>
+    <Color x:Key="TextTertiary">#7A8699</Color>
+    <Color x:Key="TextTertiaryDark">#93A3C7</Color>
+
+    <x:String x:Key="FontRegular">Pretendard</x:String>
+    <x:String x:Key="FontIcons">MaterialIcons</x:String>
+
+    <!-- type scale (ss-*) -->
+    <Style x:Key="LargeTitle" TargetType="Label">
+        <Setter Property="FontSize" Value="34" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <Style x:Key="Title1" TargetType="Label">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <Style x:Key="Title2" TargetType="Label">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <Style x:Key="Title3" TargetType="Label">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <!-- the big target-language prompt in activities -->
+    <Style x:Key="Headline" TargetType="Label">
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <Style x:Key="Body1" TargetType="Label">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <Style x:Key="Body1Strong" TargetType="Label" BasedOn="{StaticResource Body1}">
+        <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+    <Style x:Key="Body2" TargetType="Label">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <Style x:Key="Body2Strong" TargetType="Label" BasedOn="{StaticResource Body2}">
+        <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+    <Style x:Key="Caption1" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+    </Style>
+    <Style x:Key="Caption1Strong" TargetType="Label" BasedOn="{StaticResource Caption1}">
+        <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+    <Style x:Key="Caption2" TargetType="Label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+    </Style>
+    <Style x:Key="Icon" TargetType="Label">
+        <Setter Property="FontFamily" Value="MaterialIcons" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+
+    <!-- surfaces -->
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+    </Style>
+    <Style x:Key="CardElevated" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource SurfaceElevatedDark}}" />
+    </Style>
+    <Style x:Key="Divider" TargetType="BoxView">
+        <Setter Property="HeightRequest" Value="1" />
+        <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}" />
+    </Style>
+
+    <!-- buttons -->
+    <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="18,10" />
+    </Style>
+    <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="18,10" />
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+        <Setter Property="TextColor" Value="White" />
+    </Style>
+    <Style x:Key="IconButton" TargetType="Button">
+        <Setter Property="FontFamily" Value="MaterialIcons" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+
+    <!-- implicit page/label defaults -->
+    <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}" />
+    </Style>
+    <Style TargetType="Label">
+        <Setter Property="FontFamily" Value="Pretendard" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+
+    <!-- Language activities (Reading, Shadowing, Translation, Writing, WordAssociation, HowDoYouSay, Scene) -->
+    <!-- the bar pinned under an activity: transport, input, prev/next -->
+    <Style x:Key="ActivityBar" TargetType="Border">
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+    </Style>
+    <!-- a score in a summary or feedback card (accuracy, fluency, counts) -->
+    <Style x:Key="ScoreValue" TargetType="Label">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+    </Style>
+    <Style x:Key="ScoreCaption" TargetType="Label" BasedOn="{StaticResource Caption1}">
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+    </Style>
+
+    <!-- Content (Resources, ImportContent, MediaImport, ChannelDetail, VideoWatching) -->
+    <!-- a multi-line text box (transcript, translation, pasted vocabulary): a bordered surface around an Editor -->
+    <Style x:Key="EditorFrame" TargetType="Border">
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+    </Style>
+    <Style x:Key="FormEditor" TargetType="Editor">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="AutoSize" Value="TextChanges" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+    </Style>
+    <!-- the label over a form field that isn't in a TableView cell -->
+    <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource Caption1}">
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <!-- Vocabulary activities (VocabQuiz, Flashcards, VocabMatching, Cloze) -->
+    <!-- the big prompt word (the original's ss-display in the primary colour) -->
+    <Style x:Key="VocabPrompt" TargetType="Label">
+        <Setter Property="FontSize" Value="40" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+    </Style>
+    <!-- an answer option (outlined, full width) -->
+    <Style x:Key="VocabChoiceButton" TargetType="Button">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="Padding" Value="12,14" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+    </Style>
+    <!-- a round 44pt icon button (play, photo, details, hints) -->
+    <Style x:Key="VocabRoundIconButton" TargetType="Button">
+        <Setter Property="FontFamily" Value="MaterialIcons" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="WidthRequest" Value="44" />
+        <Setter Property="HeightRequest" Value="44" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+    </Style>
+    <!-- the correct / incorrect banner under a prompt -->
+    <Style x:Key="VocabFeedbackSuccess" TargetType="Border">
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{StaticResource Success}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E6F8F1, Dark=#0F2A22}" />
+    </Style>
+    <Style x:Key="VocabFeedbackDanger" TargetType="Border" BasedOn="{StaticResource VocabFeedbackSuccess}">
+        <Setter Property="Stroke" Value="{StaticResource Danger}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FCE9E8, Dark=#2E1211}" />
+    </Style>
+    <Style x:Key="VocabFeedbackInfo" TargetType="Border" BasedOn="{StaticResource VocabFeedbackSuccess}">
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+    </Style>
+    <Style x:Key="VocabFeedbackWarning" TargetType="Border" BasedOn="{StaticResource VocabFeedbackSuccess}">
+        <Setter Property="Stroke" Value="{StaticResource Warning}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFF4DB, Dark=#2E2408}" />
+    </Style>
+    <!-- a vocabulary matching tile -->
+    <Style x:Key="VocabTile" TargetType="Border">
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+    </Style>
+</ResourceDictionary>

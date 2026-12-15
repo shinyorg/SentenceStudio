@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+                        x:Class="SentenceStudio.Features.Activities.Language.WritingPage"
+                        x:DataType="local:WritingViewModel"
+                        Title="{loc:Translate Activity_Writing}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate Writing_LoadingVocab}" Style="{StaticResource Body1}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="AiNotConfigured">
+                <controls:AiNotConfiguredView VerticalOptions="Center" />
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24">
+                    <Label Text="{loc:Translate Writing_NoVocab}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Summary">
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="16" Padding="16" MaximumWidthRequest="480">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Task_alt}" Style="{StaticResource Icon}" FontSize="28" />
+                        <Label Text="{loc:Translate Common_SessionComplete}" Style="{StaticResource Title1}" />
+                    </HorizontalStackLayout>
+                    <Border Style="{StaticResource Card}" Padding="24">
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding SessionGradedCount}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Success}" />
+                                <Label Text="{loc:Translate Common_Graded}" Style="{StaticResource ScoreCaption}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="{Binding AvgAccuracyText}" Style="{StaticResource ScoreValue}" />
+                                <Label Text="{loc:Translate Common_AvgAccuracy}" Style="{StaticResource ScoreCaption}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2">
+                                <Label Text="{Binding AvgFluencyText}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Secondary}" />
+                                <Label Text="{loc:Translate Common_AvgFluency}" Style="{StaticResource ScoreCaption}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                    <shiny:ShinyButton Text="{loc:Translate Common_ContinuePractice}" HorizontalOptions="Center" Command="{Binding ContinueAfterSummaryCommand}" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_Done}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollView>
+                        <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="820">
+                            <!-- sentences graded so far -->
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sentences}" Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:GradedItem">
+                                        <local:GradedItemView />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <!-- vocabulary blocks -->
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{loc:Translate Writing_ChooseVocab}" Style="{StaticResource Body2}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <shiny:ChipGroup ItemsSource="{Binding VocabBlocks}" SelectionMode="None" DisplayMemberPath="TargetLanguageTerm"
+                                                     ChipTappedCommand="{Binding UseVocabCommand}" />
+                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Shuffle}"
+                                            VerticalOptions="Start" SemanticProperties.Description="{loc:Translate Writing_Shuffle}" Command="{Binding ShuffleCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <Border Grid.Row="1" Style="{StaticResource ActivityBar}">
+                        <VerticalStackLayout Spacing="10" MaximumWidthRequest="820">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <shiny:TextEntry Text="{Binding UserInput, Mode=TwoWay}" Placeholder="{loc:Translate Writing_WriteSentence}"
+                                                 FontSize="17" ReturnType="Send" CompletedCommand="{Binding GradeCommand}" />
+                                <shiny:ShinyButton Grid.Column="1" LeftMotionIcon="message" Appearance="Outlined" IsBusy="{Binding IsTranslating}" AutoBusy="False"
+                                                   SemanticProperties.Description="{loc:Translate Writing_Translate}" Command="{Binding TranslateCommand}" />
+                                <shiny:ShinyButton Grid.Column="2" Text="{loc:Translate Writing_Grade}" LeftMotionIcon="send" IsBusy="{Binding IsGrading}" AutoBusy="False"
+                                                   Command="{Binding GradeCommand}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding SentencesWrittenText}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate Writing_EndSession}" Appearance="Outlined" AutoBusy="False"
+                                                   IsVisible="{Binding CanEndSession}" Command="{Binding ShowSummaryCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+</shiny:ShinyContentPage>

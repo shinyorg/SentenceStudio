@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Profile"
+             x:Class="SentenceStudio.Features.Profile.ProfilePage"
+             x:DataType="local:ProfileViewModel"
+             Title="{loc:Translate Profile_PageTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Profile_SaveProfile}" Command="{Binding SaveProfileCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Save}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <shiny:TableView MaximumWidthRequest="900">
+                <shiny:TableRoot>
+                    <shiny:TableSection Title="{loc:Translate Profile_PersonalInformation}">
+                        <shiny:EntryCell Title="{loc:Translate Profile_Name}" ValueText="{Binding Name, Mode=TwoWay}" Placeholder="{loc:Translate Profile_NamePlaceholder}" />
+                        <shiny:EntryCell Title="{loc:Translate Profile_Email}" ValueText="{Binding Email, Mode=TwoWay}" Placeholder="{loc:Translate Profile_EmailPlaceholder}" Keyboard="Email" />
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="{loc:Translate Profile_LanguageSettings}">
+                        <shiny:TextPickerCell Title="{loc:Translate Profile_NativeLanguage}" ItemsSource="{Binding Languages}" SelectedItem="{Binding NativeLanguage, Mode=TwoWay}" />
+                        <shiny:TextPickerCell Title="{loc:Translate Profile_TargetLanguage}" ItemsSource="{Binding Languages}" SelectedItem="{Binding TargetLanguage, Mode=TwoWay}" />
+                        <shiny:TextPickerCell Title="{loc:Translate Profile_DisplayLanguage}" ItemsSource="{Binding DisplayLanguages}" SelectedItem="{Binding DisplayLanguage, Mode=TwoWay}" />
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="{loc:Translate Profile_LearningPreferences}">
+                        <shiny:CustomCell Title="{loc:Translate Profile_SessionDuration}" IsSelectable="False">
+                            <shiny:CustomCell.CustomContent>
+                                <shiny:ChipGroup ItemsSource="{Binding SessionOptions}" SelectedItem="{Binding PreferredSessionMinutes, Mode=TwoWay}" HorizontalOptions="End" />
+                            </shiny:CustomCell.CustomContent>
+                        </shiny:CustomCell>
+                        <shiny:CustomCell Title="{loc:Translate Profile_TargetCEFRLevel}" IsSelectable="False">
+                            <shiny:CustomCell.CustomContent>
+                                <shiny:ChipGroup ItemsSource="{Binding CefrLevels}" SelectedItem="{Binding TargetCefrLevel, Mode=TwoWay}" HorizontalOptions="End" />
+                            </shiny:CustomCell.CustomContent>
+                        </shiny:CustomCell>
+                    </shiny:TableSection>
+
+                    <shiny:TableSection>
+                        <shiny:ButtonCell Title="{loc:Translate Profile_SaveProfile}" Command="{Binding SaveProfileCommand}" />
+                    </shiny:TableSection>
+                </shiny:TableRoot>
+            </shiny:TableView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

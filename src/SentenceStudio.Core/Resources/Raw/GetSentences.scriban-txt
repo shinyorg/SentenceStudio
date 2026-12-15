@@ -1,0 +1,9 @@
+I am a {{ native_language }} speaker learning {{ target_language }}. 
+
+From among the following vocabulary words generate for me 5 sentences: ({{ for t in terms }}{{- t.target_language_term -}}{{if for.last == false }}, {{ else }}{{ end }}{{ end }}). 
+
+When creating sentences:
+1. Use natural {{ target_language }} sentence structures
+2. When choosing subjects, use names and titles appropriate for {{ target_language }} culture
+3. Create varied sentence types (statements, questions, etc.)
+4. Make sentences useful for everyday conversation practice

@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The Vocabulary page's cleanup panel: progress of a cleanup tool, its results, and the duplicate manager. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Vocabulary"
+             x:Class="SentenceStudio.Features.Vocabulary.VocabularyCleanupPanel"
+             x:DataType="local:VocabularyViewModel">
+
+    <Border Style="{StaticResource CardElevated}">
+        <VerticalStackLayout Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="{Binding CleanupTitle}" Style="{StaticResource Title3}" VerticalTextAlignment="Center" />
+                <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Close}" Command="{Binding CloseCleanupPanelCommand}" />
+            </Grid>
+
+            <!-- running -->
+            <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsCleanupRunning}">
+                <ActivityIndicator IsRunning="{Binding IsCleanupRunning}" HeightRequest="18" WidthRequest="18" />
+                <Label Text="{Binding CleanupStatus}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+            </HorizontalStackLayout>
+            <VerticalStackLayout Spacing="4" IsVisible="{Binding ShowCleanupProgress}">
+                <shiny:ProgressBar Value="{Binding CleanupPercent}" TrackHeight="12" CornerRadius="6" />
+                <Label Text="{Binding CleanupProgressText}" Style="{StaticResource Caption1}" />
+            </VerticalStackLayout>
+
+            <!-- duplicates -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding ShowDuplicatePanel}">
+                <Label Text="{Binding CleanupStatus}" Style="{StaticResource Body2}" IsVisible="{Binding IsCleanupIdle}" />
+                <Label Text="{Binding DuplicateFocusText}" Style="{StaticResource Caption1}" IsVisible="{Binding HasDuplicateFocus}" />
+
+                <Label Text="{Binding DuplicatesSafeSummary}" Style="{StaticResource Body2}" IsVisible="{Binding ShowMergeAll}" />
+                <Label Text="{loc:Translate Vocabulary_DuplicatesNothingSafe}" Style="{StaticResource Body2}" IsVisible="{Binding ShowNothingSafe}" />
+                <HorizontalStackLayout Spacing="8">
+                    <Button Text="{Binding DuplicatesMergeAllText}" Style="{StaticResource PrimaryButton}" Command="{Binding MergeAllSafeDuplicatesCommand}" IsVisible="{Binding ShowMergeAll}" />
+                    <!-- docs/duplicate-merge-ai-plan.md: the AI judges the groups to review -->
+                    <Button Text="{loc:Translate Vocabulary_DuplicatesResolveWithAi}" Style="{StaticResource SecondaryButton}" Command="{Binding ResolveDuplicatesWithAiCommand}" IsVisible="{Binding CanResolveDuplicatesWithAi}" />
+                </HorizontalStackLayout>
+
+                <!-- standing decisions with Undo -->
+                <VerticalStackLayout Spacing="6" IsVisible="{Binding HasDuplicateDecisions}">
+                    <Label Text="{loc:Translate Vocabulary_DuplicatesAiReport}" Style="{StaticResource Body1Strong}" />
+                    <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding DuplicateDecisionItems}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:DuplicateDecisionItem">
+                                <Border Style="{StaticResource Card}" Padding="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding Text}" Style="{StaticResource Body2}" />
+                                            <Label Text="{Binding Reason}" Style="{StaticResource Caption1}" IsVisible="{Binding HasReason}" />
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1" Text="{loc:Translate Vocabulary_DuplicatesUndo}" Style="{StaticResource SecondaryButton}" Padding="10,4" Command="{Binding UndoCommand}" VerticalOptions="Start" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <Label Text="No duplicate records matched this scan." Style="{StaticResource Caption1}" IsVisible="{Binding ShowNoDuplicates}" />
+
+                <!-- groups that would lose something -->
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasReviewGroups}">
+                    <Label Text="{loc:Translate Vocabulary_DuplicatesNeedReview}" Style="{StaticResource Body1Strong}" />
+                    <Label Text="{loc:Translate Vocabulary_DuplicatesNeedReviewNote}" Style="{StaticResource Caption1}" />
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding ReviewGroupItems}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:DuplicateGroupItem">
+                                <Border Style="{StaticResource Card}" Padding="12">
+                                    <VerticalStackLayout Spacing="6">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding DisplayTerm}" Style="{StaticResource Body1Strong}" VerticalTextAlignment="Center" />
+                                            <shiny:PillView Text="{Binding CopiesText}" />
+                                            <shiny:PillView Text="Focused" Type="Info" IsVisible="{Binding IsFocused}" />
+                                        </HorizontalStackLayout>
+                                        <HorizontalStackLayout Spacing="4">
+                                            <Label Style="{StaticResource Icon}" FontSize="14" Text="{x:Static fonts:MaterialSymbolsFont.Warning}" TextColor="{StaticResource Warning}" />
+                                            <Label Text="{Binding Differences}" Style="{StaticResource Caption1Strong}" TextColor="{StaticResource Warning}" VerticalTextAlignment="Center" />
+                                        </HorizontalStackLayout>
+                                        <Label Text="{Binding Suggestion}" Style="{StaticResource Caption1}" IsVisible="{Binding HasSuggestion}" />
+                                        <Label Text="{loc:Translate Vocabulary_DuplicatesChooseHint}" Style="{StaticResource Caption1}" IsVisible="{Binding OffersChoice}" />
+
+                                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Copies}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="local:DuplicateCopyItem">
+                                                    <Border Style="{StaticResource Card}" Padding="8" StrokeShape="RoundRectangle 6">
+                                                        <VerticalStackLayout Spacing="4">
+                                                            <HorizontalStackLayout Spacing="6">
+                                                                <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" IsVisible="{Binding OffersChoice}" IsEnabled="{Binding IsEnabled}" />
+                                                                <Label Text="{Binding NativeTerm}" Style="{StaticResource Body2Strong}" VerticalTextAlignment="Center" />
+                                                                <shiny:PillView Text="{loc:Translate Vocabulary_DuplicatesKeep}" Type="Success" IsVisible="{Binding IsKeeper}" />
+                                                                <shiny:PillView Text="Current word" Type="Info" IsVisible="{Binding IsCurrent}" />
+                                                            </HorizontalStackLayout>
+                                                            <Label Text="{Binding Details}" Style="{StaticResource Caption1}" />
+                                                            <HorizontalStackLayout Spacing="12">
+                                                                <Button Text="{loc:Translate Vocabulary_DuplicatesEdit}" Style="{StaticResource SecondaryButton}" Padding="10,4" Command="{Binding EditCommand}" IsEnabled="{Binding IsEnabled}" />
+                                                                <Button Text="{loc:Translate Vocabulary_DuplicatesKeepThis}" Style="{StaticResource SecondaryButton}" Padding="10,4" Command="{Binding KeepThisCommand}" IsVisible="{Binding CanKeepThis}" IsEnabled="{Binding IsEnabled}" />
+                                                            </HorizontalStackLayout>
+                                                        </VerticalStackLayout>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <FlexLayout Wrap="Wrap">
+                                            <Button Text="{loc:Translate Vocabulary_DuplicatesMerge}" Style="{StaticResource PrimaryButton}" Padding="12,6" Margin="0,0,8,6" Command="{Binding MergeCommand}" IsEnabled="{Binding CanMerge}" />
+                                            <Button Text="{loc:Translate Vocabulary_DuplicatesKeepApart}" Style="{StaticResource SecondaryButton}" Padding="12,6" Margin="0,0,8,6" Command="{Binding KeepApartCommand}" IsEnabled="{Binding CanKeepApart}" />
+                                            <Button Text="{loc:Translate Vocabulary_DuplicatesSkip}" Style="{StaticResource SecondaryButton}" Padding="12,6" Margin="0,0,8,6" Command="{Binding SkipCommand}" />
+                                        </FlexLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- groups that cannot merge -->
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasBlockedGroups}">
+                    <Label Text="{loc:Translate Vocabulary_DuplicatesCantMerge}" Style="{StaticResource Body1Strong}" />
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding BlockedGroupItems}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:DuplicateGroupItem">
+                                <Border Style="{StaticResource Card}" Padding="12">
+                                    <VerticalStackLayout Spacing="4">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding DisplayTerm}" Style="{StaticResource Body1Strong}" VerticalTextAlignment="Center" />
+                                            <shiny:PillView Text="{Binding CopiesText}" />
+                                        </HorizontalStackLayout>
+                                        <Label Text="{Binding BlockedReason}" Style="{StaticResource Caption1}" />
+                                        <Button Text="{loc:Translate Vocabulary_DuplicatesMerge}" Style="{StaticResource SecondaryButton}" Padding="12,6" HorizontalOptions="Start"
+                                                Command="{Binding MergeCommand}" IsVisible="{Binding ShowMerge}" IsEnabled="{Binding CanMerge}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <Button Text="{Binding ShowMoreDuplicatesText}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Command="{Binding ShowMoreDuplicatesCommand}" IsVisible="{Binding ShowMoreDuplicatesButton}" />
+            </VerticalStackLayout>
+
+            <!-- results -->
+            <VerticalStackLayout Spacing="4" IsVisible="{Binding ShowCleanupResults}" BindableLayout.ItemsSource="{Binding CleanupResults}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Border Padding="10,6" StrokeThickness="0" StrokeShape="RoundRectangle 6" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                            <Label Text="{Binding .}" Style="{StaticResource Body2}" />
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.MacOS/buildTransitive/Platform.Maui.Skia.MacOS.props" />
+
+    <PropertyGroup>
+        <TargetFramework>$(BaseTargetFramework)-macos</TargetFramework>
+        <SupportedOSPlatformVersion>14.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <!--
+        The Skia host swaps Shiny.Maui.Controls.Desktop for its portable build, which has no macOS tray or global hot
+        keys. Its net11.0-macos build's tray (NSStatusItem) and hot keys (Carbon) are plain AppKit and work in the Skia
+        host; its AppKit key source is replaced by the drawn one (UseSentenceStudioDesktop runs before
+        UseShinyControlsDrawn), and its quick entry window is not used.
+    -->
+    <ItemGroup>
+        <SkiaPortablePackage Remove="Shiny.Maui.Controls.Desktop" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <BundleResource Include="$(SentenceStudioFontsDir)*.ttf" Link="Resources\%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
+        <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="Shiny.AiConversation.Stores.SqliteDocDb" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.MacOS/Platform.Maui.Skia.MacOS.csproj" />
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.MacOS.Essentials/Platform.Maui.Skia.MacOS.Essentials.csproj" />
+    </ItemGroup>
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.MacOS/buildTransitive/Platform.Maui.Skia.MacOS.targets" />
+
+</Project>

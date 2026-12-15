@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.iOS/buildTransitive/Platform.Maui.Skia.iOS.props" />
+
+    <!-- No UseMaui: MAUI's packages come in through SentenceStudio.App and the host, which swaps MAUI's iOS assemblies
+         for its portable ones. The host's targets merge the UIKit scene manifest (SkiaSceneDelegate) and a launch screen
+         into Info.plist. -->
+    <PropertyGroup>
+        <TargetFramework>$(BaseTargetFramework)-ios</TargetFramework>
+        <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
+        <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="Shiny.AiConversation.Stores.SqliteDocDb" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.iOS/Platform.Maui.Skia.iOS.csproj" />
+    </ItemGroup>
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.iOS/buildTransitive/Platform.Maui.Skia.iOS.targets" />
+
+</Project>

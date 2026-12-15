@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Settings"
+             xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+             x:Class="SentenceStudio.Features.Settings.AppSettingsPage"
+             x:DataType="local:AppSettingsViewModel"
+             Title="{loc:Translate Nav_Settings}">
+
+    <shiny:TableView>
+        <shiny:TableRoot>
+            <shiny:TableSection Title="AI" FooterText="Any OpenAI-compatible service. Leave the endpoint empty for OpenAI. Nothing leaves this device except the calls to the provider you choose.">
+                <shiny:EntryCell Title="API key" IsPassword="True" ValueText="{Binding OpenAiApiKey, Mode=TwoWay}" Placeholder="sk-..." />
+                <shiny:EntryCell Title="Endpoint" ValueText="{Binding OpenAiEndpoint, Mode=TwoWay}" Placeholder="https://api.openai.com/v1" />
+                <shiny:EntryCell Title="Fast model" ValueText="{Binding FastModel, Mode=TwoWay}" />
+                <shiny:EntryCell Title="Reasoning model" ValueText="{Binding ReasoningModel, Mode=TwoWay}" />
+                <shiny:CommandCell Title="Test AI" ValueText="{Binding AiStatus}" Command="{Binding TestAiCommand}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="Speech to text">
+                <shiny:TextPickerCell Title="Engine" ItemsSource="{Binding SttEngines}" SelectedItem="{Binding SelectedStt, Mode=TwoWay}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="Text to speech">
+                <shiny:TextPickerCell Title="Engine" ItemsSource="{Binding TtsEngines}" SelectedItem="{Binding SelectedTts, Mode=TwoWay}" />
+                <shiny:TextPickerCell Title="Voice" ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice, Mode=TwoWay}" IsVisible="{Binding HasVoices}" />
+                <shiny:EntryCell Title="Speech rate" ValueText="{Binding SpeechRate, Mode=TwoWay}" Keyboard="Numeric" />
+                <shiny:CommandCell Title="Test voice" ValueText="{Binding VoiceStatus}" Command="{Binding TestVoiceCommand}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="Azure AI Speech" IsVisible="{Binding UsesAzure}">
+                <shiny:EntryCell Title="Key" IsPassword="True" ValueText="{Binding AzureSpeechKey, Mode=TwoWay}" />
+                <shiny:EntryCell Title="Region" ValueText="{Binding AzureSpeechRegion, Mode=TwoWay}" Placeholder="eastus" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="ElevenLabs" IsVisible="{Binding UsesElevenLabs}">
+                <shiny:EntryCell Title="API key" IsPassword="True" ValueText="{Binding ElevenLabsApiKey, Mode=TwoWay}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="Typecast" IsVisible="{Binding UsesTypecast}">
+                <shiny:EntryCell Title="API key" IsPassword="True" ValueText="{Binding TypecastApiKey, Mode=TwoWay}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="OpenAI speech" IsVisible="{Binding UsesOpenAiSpeech}" FooterText="Uses the API key from the AI section." />
+
+            <shiny:TableSection>
+                <shiny:ButtonCell Title="{loc:Translate Settings_SavePreferences}" Command="{Binding SaveCommand}" />
+            </shiny:TableSection>
+
+            <!-- the original Settings page's sections: appearance, voice & quiz, learning mode, data, about -->
+            <shiny:TableSection Title="{loc:Translate Settings_AppearanceSection}">
+                <shiny:TextPickerCell Title="{loc:Translate Settings_LanguageLabel}" ItemsSource="{Binding DisplayLanguages}" SelectedItem="{Binding SelectedDisplayLanguage, Mode=TwoWay}" />
+                <shiny:CustomCell Title="{loc:Translate Settings_ThemeLabel}" IsSelectable="False" UseFullSize="True">
+                    <shiny:CustomCell.CustomContent>
+                        <VerticalStackLayout Spacing="8" Padding="16,10">
+                            <Label Text="{loc:Translate Settings_ThemeLabel}" Style="{StaticResource Body1}" />
+                            <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="8" RowSpacing="8" BindableLayout.ItemsSource="{Binding Prefs.ThemeSwatches}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:ThemeSwatch">
+                                        <Border WidthRequest="112" Padding="8" StrokeShape="RoundRectangle 10" BackgroundColor="{Binding Surface}"
+                                                Stroke="{Binding Primary}" StrokeThickness="{Binding StrokeThickness}">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Prefs.SelectThemeCommand, Source={RelativeSource AncestorType={x:Type local:AppSettingsViewModel}}}" CommandParameter="{Binding .}" />
+                                            </Border.GestureRecognizers>
+                                            <VerticalStackLayout Spacing="6">
+                                                <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
+                                                    <Ellipse WidthRequest="18" HeightRequest="18" Fill="{Binding Primary}" />
+                                                    <Ellipse WidthRequest="18" HeightRequest="18" Fill="{Binding Accent}" />
+                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding Name}" FontSize="12" TextColor="{Binding Primary}" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
+                                            </VerticalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </shiny:ShinyFlexLayout>
+                        </VerticalStackLayout>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+                <shiny:CustomCell Title="{loc:Translate Settings_ModeLabel}" IsSelectable="False">
+                    <shiny:CustomCell.CustomContent>
+                        <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding Prefs.ThemeModeIndex, Mode=TwoWay}" HorizontalOptions="End">
+                            <shiny:ShinyButton Text="{loc:Translate Settings_LightMode}" LeftMotionIcon="sun" />
+                            <shiny:ShinyButton Text="{loc:Translate Settings_DarkMode}" LeftMotionIcon="moon" />
+                            <shiny:ShinyButton Text="{loc:Translate Settings_SystemMode}" />
+                        </shiny:ButtonGroup>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+                <shiny:CustomCell Title="{Binding Prefs.TextSizeLabel}" IsSelectable="False">
+                    <shiny:CustomCell.CustomContent>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" WidthRequest="280" HorizontalOptions="End">
+                            <Label Text="85%" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                            <Slider Grid.Column="1" Minimum="0.85" Maximum="1.5" Value="{Binding Prefs.FontScale, Mode=TwoWay}" />
+                            <Label Grid.Column="2" Text="150%" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                        </Grid>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate Settings_VoiceQuizSection}" FooterText="{loc:Translate Settings_PromptLanguageHelp}">
+                <shiny:TextPickerCell Title="{loc:Translate Settings_LanguageLabel}" ItemsSource="{x:Static local:AppPreferencesSection.VoiceLanguages}" SelectedItem="{Binding Prefs.VoiceLanguage, Mode=TwoWay}" />
+                <shiny:TextPickerCell Title="{loc:Translate Settings_VoiceLabel}" ItemsSource="{Binding Prefs.LanguageVoices}" SelectedItem="{Binding Prefs.LanguageVoice, Mode=TwoWay}" />
+                <shiny:CustomCell Title="{loc:Translate Settings_PromptLanguageLabel}" IsSelectable="False">
+                    <shiny:CustomCell.CustomContent>
+                        <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding Prefs.QuizDirectionIndex, Mode=TwoWay}" HorizontalOptions="End">
+                            <shiny:ShinyButton Text="{loc:Translate Settings_TargetLanguage}" />
+                            <shiny:ShinyButton Text="{loc:Translate Settings_NativeLanguage}" />
+                            <shiny:ShinyButton Text="{loc:Translate Settings_Mixed}" />
+                        </shiny:ButtonGroup>
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate Settings_PromptModalitiesLabel}" FooterText="{loc:Translate Settings_ModalitiesHelp}">
+                <shiny:SwitchCell Title="{loc:Translate Settings_AutoplayAudio}" On="{Binding Prefs.QuizAutoplay, Mode=TwoWay}" />
+                <shiny:SwitchCell Title="{loc:Translate Settings_ShowMnemonics}" On="{Binding Prefs.QuizShowMnemonic, Mode=TwoWay}" />
+                <shiny:SwitchCell Title="{loc:Translate Settings_HideQuizChoices}" On="{Binding Prefs.QuizHideChoices, Mode=TwoWay}" />
+                <shiny:SwitchCell Title="{loc:Translate Settings_TextModality}" On="{Binding Prefs.QuizUseTextPrompt, Mode=TwoWay}" />
+                <shiny:SwitchCell Title="{loc:Translate Settings_AudioModality}" On="{Binding Prefs.QuizUseAudioPrompt, Mode=TwoWay}" />
+                <shiny:SwitchCell Title="{loc:Translate Settings_PhotoModality}" On="{Binding Prefs.QuizUsePhotoPrompt, Mode=TwoWay}" />
+                <shiny:CustomCell Title="{Binding Prefs.AutoAdvanceLabel}" IsSelectable="False">
+                    <shiny:CustomCell.CustomContent>
+                        <Slider Minimum="1" Maximum="10" Value="{Binding Prefs.QuizAutoAdvanceSeconds, Mode=TwoWay}" WidthRequest="240" HorizontalOptions="End" />
+                    </shiny:CustomCell.CustomContent>
+                </shiny:CustomCell>
+                <shiny:ButtonCell Title="{loc:Translate Settings_SavePreferences}" Command="{Binding Prefs.SaveQuizPreferencesCommand}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate LearningMode_Title}" shiny:RadioCell.SelectedValue="{Binding Prefs.LearningModeValue, Mode=TwoWay}">
+                <shiny:RadioCell Title="{loc:Translate LearningMode_LearnerLed}" Description="{loc:Translate LearningMode_LearnerLedDetail}" Value="{x:Static models:LearningMode.LearnerLed}" />
+                <shiny:RadioCell Title="{loc:Translate LearningMode_PracticeLed}" Description="{loc:Translate LearningMode_PracticeLedDetail}" Value="{x:Static models:LearningMode.PracticeLed}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate Settings_DataManagementSection}">
+                <shiny:CommandCell Title="{loc:Translate Settings_HarvestSentences}" ValueText="{Binding Prefs.HarvestProgressText}" Command="{Binding Prefs.HarvestExampleSentencesCommand}" />
+            </shiny:TableSection>
+
+            <shiny:TableSection Title="{loc:Translate Settings_AboutSection}">
+                <shiny:LabelCell Title="{Binding Prefs.VersionText}" />
+                <shiny:CommandCell Title="{loc:Translate DebugHealth_Title}" Command="{Binding Prefs.OpenDiagnosticsCommand}" />
+            </shiny:TableSection>
+        </shiny:TableRoot>
+    </shiny:TableView>
+</ContentPage>

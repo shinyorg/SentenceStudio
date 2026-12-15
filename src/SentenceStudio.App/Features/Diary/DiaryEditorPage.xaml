@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Diary"
+             x:Class="SentenceStudio.Features.Diary.DiaryEditorPage"
+             x:DataType="local:DiaryEditorViewModel"
+             Title="{loc:Translate Diary_TodayTitle}">
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <Grid RowDefinitions="Auto,*,Auto" Padding="16,16,16,0" RowSpacing="12" MaximumWidthRequest="900">
+                <!-- prompt banner (collapsible) -->
+                <Border Style="{StaticResource Card}" Padding="12">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding TogglePromptCommand}" />
+                            </Grid.GestureRecognizers>
+                            <Label Style="{StaticResource Icon}" FontSize="18" Text="{Binding PromptChevron}" />
+                            <Label Grid.Column="1" Text="{loc:Translate Diary_Prompt}" Style="{StaticResource Caption1Strong}" TextTransform="Uppercase" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="2" Text="{Binding PromptText}" Style="{StaticResource Caption1}" Opacity="0.75"
+                                   MaxLines="1" LineBreakMode="TailTruncation" VerticalTextAlignment="Center"
+                                   IsVisible="{Binding ShowCollapsedPrompt}" />
+                            <HorizontalStackLayout Grid.Column="3" Spacing="6" IsVisible="{Binding IsPromptExpanded}">
+                                <ActivityIndicator IsRunning="{Binding IsLoadingPrompt}" IsVisible="{Binding IsLoadingPrompt}" HeightRequest="18" WidthRequest="18" />
+                                <shiny:ShinyButton Text="{loc:Translate Diary_NewPrompt}" LeftMotionIcon="refresh" Appearance="Outlined"
+                                                   Command="{Binding RefreshPromptCommand}" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding IsPromptExpanded}">
+                            <Label Text="{Binding PromptText}" Style="{StaticResource Body1}" IsVisible="{Binding HasPrompt}" />
+                            <Label Text="{Binding PromptHint}" Style="{StaticResource Caption1}" IsVisible="{Binding HasPromptHint}" />
+                            <Label Text="{loc:Translate Diary_NoPromptYet}" Style="{StaticResource Body2}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding HasPrompt}" Value="True">
+                                        <Setter Property="IsVisible" Value="False" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- the editor fills the remaining space -->
+                <Editor Grid.Row="1"
+                        Text="{Binding Content, Mode=TwoWay}"
+                        FontSize="{Binding EditorFontSize}"
+                        Placeholder="{loc:Translate Diary_EditorPlaceholder}"
+                        AutoSize="Disabled" />
+
+                <!-- bottom bar: stars, font size, save -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,12">
+                    <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center">
+                        <HorizontalStackLayout Spacing="8" Margin="0,4" ToolTipProperties.Text="{loc:Translate Diary_StarsTooltip}">
+                            <HorizontalStackLayout Spacing="0">
+                                <Label Style="{StaticResource Icon}" Text="{Binding StarGlyph}" TextColor="{Binding Star1Color}" />
+                                <Label Style="{StaticResource Icon}" Text="{Binding StarGlyph}" TextColor="{Binding Star2Color}" />
+                                <Label Style="{StaticResource Icon}" Text="{Binding StarGlyph}" TextColor="{Binding Star3Color}" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding WordCountText}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="8" Margin="0,4">
+                            <shiny:ButtonGroup>
+                                <shiny:ShinyButton Text="−" Appearance="Outlined" Command="{Binding DecreaseFontSizeCommand}"
+                                                   SemanticProperties.Description="{loc:Translate Diary_DecreaseFontSize}" />
+                                <shiny:ButtonGroupText Text="{Binding FontSizeText}" />
+                                <shiny:ShinyButton Text="+" Appearance="Outlined" Command="{Binding IncreaseFontSizeCommand}"
+                                                   SemanticProperties.Description="{loc:Translate Diary_IncreaseFontSize}" />
+                            </shiny:ButtonGroup>
+                            <Label Text="{Binding SaveStatusText}" Style="{StaticResource Caption1}" VerticalTextAlignment="Center">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsSaved}" Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <shiny:ShinyButton Text="{loc:Translate Common_Save}" LeftMotionIcon="save" Command="{Binding SaveCommand}" />
+                        </HorizontalStackLayout>
+                    </FlexLayout>
+                </Border>
+            </Grid>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:ai="clr-namespace:Shiny.AiConversation.Maui;assembly=Shiny.AiConversation.Maui"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:coach="clr-namespace:SentenceStudio.Coach;assembly=SentenceStudio.Core"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Coach"
+             x:Class="SentenceStudio.Features.Coach.CoachPage"
+             x:DataType="local:CoachViewModel"
+             Title="{Binding PersonaName}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Coach_NewConversation}" Command="{Binding NewConversationCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Add_comment}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- narrow: one pane at a time -->
+        <shiny:ButtonGroup Grid.Row="0"
+                           IsVisible="{Binding ShowPaneTabs}"
+                           SelectionMode="Single"
+                           SelectedIndex="{Binding Pane, Mode=TwoWay}"
+                           HorizontalOptions="Center"
+                           Margin="12,8">
+            <shiny:ShinyButton Text="{Binding PersonaName}" />
+            <shiny:ShinyButton Text="{loc:Translate Coach_PlanToggle}" />
+            <shiny:ShinyButton Text="{loc:Translate Coach_Conversations}" />
+            <shiny:ShinyButton Text="{loc:Translate Coach_MemoryTabsLabel}" />
+        </shiny:ButtonGroup>
+
+        <Grid x:Name="Columns" Grid.Row="1" ColumnSpacing="0">
+
+            <!-- conversations -->
+            <Grid x:Name="ConversationsPane" RowDefinitions="Auto,*" IsVisible="{Binding ShowConversations}"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                <Grid ColumnDefinitions="*,Auto" Padding="16,12,8,4">
+                    <Label Style="{StaticResource Headline}" FontSize="17" FontAttributes="Bold" HorizontalTextAlignment="Start"
+                           Text="{loc:Translate Coach_Conversations}" VerticalTextAlignment="Center" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Add_comment}"
+                            SemanticProperties.Description="{loc:Translate Coach_NewConversation}"
+                            Command="{Binding NewConversationCommand}" />
+                </Grid>
+                <CollectionView Grid.Row="1" ItemsSource="{Binding Conversations}" SelectionMode="None">
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Padding="16" Spacing="4">
+                            <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_ConversationsEmpty}" />
+                            <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_ConversationsEmptyHint}" />
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="local:CoachConversationItem">
+                            <Grid ColumnDefinitions="4,*,Auto" Padding="0,2" ColumnSpacing="10">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenConversationCommand, Source={RelativeSource AncestorType={x:Type local:CoachViewModel}}, x:DataType=local:CoachViewModel}"
+                                                          CommandParameter="{Binding .}" />
+                                </Grid.GestureRecognizers>
+                                <BoxView Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                         IsVisible="{Binding IsSelected}" />
+                                <VerticalStackLayout Grid.Column="1" Padding="0,8" Spacing="2">
+                                    <Label Style="{StaticResource Body2Strong}" Text="{Binding Title}" LineBreakMode="TailTruncation" />
+                                    <Label Style="{StaticResource Caption2}" Text="{Binding Subtitle}" LineBreakMode="TailTruncation" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="2" Style="{StaticResource IconButton}" FontSize="18"
+                                        Text="{x:Static fonts:MaterialSymbolsFont.More_vert}"
+                                        SemanticProperties.Description="{loc:Translate Coach_ConversationActions}"
+                                        Command="{Binding ConversationActionsCommand, Source={RelativeSource AncestorType={x:Type local:CoachViewModel}}, x:DataType=local:CoachViewModel}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <!-- the conversation -->
+            <Grid x:Name="ChatPane" RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowChat}">
+                <Border Grid.Row="0" Style="{StaticResource Card}" Margin="12,8" Padding="14"
+                        IsVisible="{Binding IsAiConfigured, Converter={x:Static local:CoachConverters.Not}}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Info}" TextColor="{StaticResource Warning}" />
+                        <Label Grid.Column="1" Style="{StaticResource Body2}" Text="{Binding AiMissingMessage}" VerticalOptions="Center" />
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Text="{loc:Translate Nav_Settings}" Command="{Binding OpenSettingsCommand}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
+                <VerticalStackLayout Grid.Row="1" Padding="16,8" Spacing="6" IsVisible="{Binding ShowStarters}">
+                    <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_StarterPrompts}" />
+                    <shiny:ChipGroup ItemsSource="{Binding Starters}" SelectionMode="None" ChipTappedCommand="{Binding SendStarterCommand}" />
+                </VerticalStackLayout>
+
+                <!-- built once a session is bound: an AiChatView with no session would open one of its own -->
+                <shiny:StateView Grid.Row="2" CurrentState="{Binding ChatState}">
+                    <shiny:StateViewState Name="Loading">
+                        <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </shiny:StateViewState>
+                    <shiny:StateViewState Name="Ready">
+                        <shiny:StateViewState.ContentTemplate>
+                            <DataTemplate x:DataType="local:CoachViewModel">
+                            <ai:AiChatView 
+                                           Session="{Binding Session}"
+                                           BotName="{Binding PersonaName}"
+                                           UserName="{loc:Translate Coach_RoleYou}"
+                                           PlaceholderText="{loc:Translate Coach_ComposerPlaceholder}"
+                                           SendButtonText="{loc:Translate Coach_Send}"
+                                           ShowContextWarnings="True"
+                                           MyBubbleColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                           MyTextColor="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}"
+                                           OtherBubbleColor="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource SurfaceElevatedDark}}"
+                                           OtherTextColor="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+                            </DataTemplate>
+                        </shiny:StateViewState.ContentTemplate>
+                    </shiny:StateViewState>
+                </shiny:StateView>
+
+                <local:CoachApprovalCard Grid.Row="3" />
+            </Grid>
+
+            <!-- plan canvas / memory -->
+            <Grid x:Name="SidePane" RowDefinitions="Auto,*" IsVisible="{Binding ShowSide}"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                <shiny:ButtonGroup IsVisible="{Binding ShowSideTabs}" SelectionMode="Single" SelectedIndex="{Binding SidePane, Mode=TwoWay}"
+                                   HorizontalOptions="Center" Margin="12,8">
+                    <shiny:ShinyButton Text="{loc:Translate Coach_TodaysPlan}" />
+                    <shiny:ShinyButton Text="{loc:Translate Coach_MemoryTabsLabel}" />
+                </shiny:ButtonGroup>
+
+                <!-- Today's Plan -->
+                <ScrollView Grid.Row="1" IsVisible="{Binding ShowPlan}">
+                    <VerticalStackLayout Padding="16,8,16,24" Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Style="{StaticResource Title3}" Text="{loc:Translate Coach_TodaysPlan}" />
+                            <shiny:PillView Grid.Column="1" Text="{Binding PlanBadge}" Type="Info" VerticalOptions="Center" />
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" IsVisible="{Binding CanEditPlan, Converter={x:Static local:CoachConverters.Not}}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Event_busy}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_NoPlanTitle}" />
+                                    <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_NoPlanExplanation}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+
+                        <VerticalStackLayout IsVisible="{Binding CanEditPlan}" Spacing="16">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Style="{StaticResource Body2}" Text="{loc:Translate Coach_PlanEmpty}"
+                                       IsVisible="{Binding HasPlanItems, Converter={x:Static local:CoachConverters.Not}}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding PlanRows}" Spacing="2">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:CoachPlanRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Padding="0,6">
+                                                <Label Style="{StaticResource Icon}" FontSize="20" Text="{Binding Icon}" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                                    <Label Style="{StaticResource Body2}" Text="{Binding Title}" />
+                                                    <Label Style="{StaticResource Caption1}" Text="{Binding ResourceTitle}" IsVisible="{Binding HasResource}" LineBreakMode="TailTruncation" />
+                                                </VerticalStackLayout>
+                                                <shiny:PillView Grid.Column="2" Text="{Binding Change}" IsVisible="{Binding HasChange}" VerticalOptions="Center" />
+                                                <Label Grid.Column="3" Style="{StaticResource Caption1}" Text="{Binding Minutes}" VerticalOptions="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                                <Label Style="{StaticResource Caption1}" Text="{Binding PlanTotal}" IsVisible="{Binding HasPlanItems}" />
+                            </VerticalStackLayout>
+
+                            <!-- quick constraints: a tap applies straight away -->
+                            <VerticalStackLayout Spacing="8">
+                                <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_ConstraintsLabel}" />
+                                <shiny:ChipGroup ItemsSource="{Binding Chips}"
+                                                 SelectionMode="None"
+                                                 ChipTappedCommand="{Binding ToggleChipCommand}"
+                                                 IsEnabled="{Binding IsBusy, Converter={x:Static local:CoachConverters.Not}}" />
+                                <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasActiveChips}" Text="{Binding ActiveChipsText}" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="4" IsVisible="{Binding HasFocus}">
+                                <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_FocusCurrent}" />
+                                <Label Style="{StaticResource Body2}" Text="{Binding FocusText}" />
+                            </VerticalStackLayout>
+
+                            <!-- practice balance: drawn only from logged practice -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_PracticeBalance}" />
+                                <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_PracticeBalanceUnavailable}"
+                                       IsVisible="{Binding HasBalance, Converter={x:Static local:CoachConverters.Not}}" />
+                                <VerticalStackLayout Spacing="4" IsVisible="{Binding HasBalance}">
+                                    <shiny:ProgressBar Value="{Binding InputPercent}" TrackHeight="10" CornerRadius="5"
+                                                       BarColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                                       TrackColor="{StaticResource Accent}" />
+                                    <Grid ColumnDefinitions="*,*">
+                                        <Label Style="{StaticResource Caption1}">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{loc:Translate Coach_PracticeInput}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding InputMinutes, StringFormat='{0} min'}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                        <Label Grid.Column="1" Style="{StaticResource Caption1}" HorizontalTextAlignment="End">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{loc:Translate Coach_PracticeOutput}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding OutputMinutes, StringFormat='{0} min'}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                    </Grid>
+                                    <Label Style="{StaticResource Caption2}" Text="{Binding BalanceWindow}" />
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <!-- what the coach read in this conversation -->
+                        <VerticalStackLayout Spacing="6">
+                            <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_Evidence}" />
+                            <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_NoEvidence}"
+                                   IsVisible="{Binding HasEvidence, Converter={x:Static local:CoachConverters.Not}}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Evidence}" Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="coach:CoachEvidence">
+                                        <VerticalStackLayout Spacing="1">
+                                            <Label Style="{StaticResource Body2}" Text="{Binding Title}" />
+                                            <Label Style="{StaticResource Caption1}" Text="{Binding Detail}" />
+                                            <Label Style="{StaticResource Caption2}" Text="{Binding AsOf, StringFormat='{0:t}'}" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <!-- revision history -->
+                        <VerticalStackLayout Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate Coach_RevisionHistory}" VerticalOptions="Center" />
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="12,4"
+                                        Text="{loc:Translate Coach_Undo}" Command="{Binding UndoRevisionCommand}" IsVisible="{Binding CanUndo}" />
+                            </Grid>
+                            <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_NoRevisions}"
+                                   IsVisible="{Binding HasRevisions, Converter={x:Static local:CoachConverters.Not}}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Revisions}" Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:CoachRevisionRow">
+                                        <VerticalStackLayout Spacing="1">
+                                            <Label Style="{StaticResource Body2}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding Time}" FontAttributes="Bold" />
+                                                        <Span Text="  " />
+                                                        <Span Text="{Binding Summary}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                            <Label Style="{StaticResource Caption1}" Text="{Binding Detail}" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+
+                <!-- what the coach remembers (Shiny.AiConversation assistant memory) -->
+                <Grid Grid.Row="1" RowDefinitions="Auto,*" IsVisible="{Binding ShowMemory}">
+                    <VerticalStackLayout Padding="16,8" Spacing="6">
+                        <Label Style="{StaticResource Title3}" Text="{loc:Translate Coach_MemoryTitle}" />
+                        <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_MemoryExplainer}" />
+                        <Label Style="{StaticResource Caption1}" Text="{loc:Translate Coach_MemoryVsSettings}" />
+                    </VerticalStackLayout>
+                    <ai:AiMemoryView Grid.Row="1" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</ContentPage>

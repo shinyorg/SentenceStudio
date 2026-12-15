@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+                        x:Class="SentenceStudio.Features.Activities.Language.WordAssociationPage"
+                        x:DataType="local:WordAssociationViewModel"
+                        Title="{loc:Translate Activity_WordAssociation}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding GradeCurrentWordCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding PreviousWordCommand}" Description="{loc:Translate Shortcuts_PreviousItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding NextWordCommand}" Description="{loc:Translate Shortcuts_NextItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate WordAssoc_LoadingVocab}" Style="{StaticResource Body1}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="NoAi">
+                <ScrollView>
+                    <controls:AiNotConfiguredView VerticalOptions="Start" />
+                </ScrollView>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24">
+                    <Label Text="{loc:Translate WordAssoc_NoVocab}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Summary">
+                <ScrollView>
+                    <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24,48" MaximumWidthRequest="560">
+                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Trophy}" Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                        <Label Text="{loc:Translate WordAssoc_RoundComplete}" Style="{StaticResource Title1}" HorizontalOptions="Center" />
+                        <Border Style="{StaticResource Card}" Padding="24">
+                            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" RowSpacing="4">
+                                <Label Text="{Binding TotalRelated}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Success}" />
+                                <Label Grid.Row="1" Text="{loc:Translate WordAssoc_Related}" Style="{StaticResource ScoreCaption}" />
+                                <Label Grid.Column="1" Text="{Binding TotalNotRelated}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Danger}" />
+                                <Label Grid.Column="1" Grid.Row="1" Text="{loc:Translate WordAssoc_NotRelated}" Style="{StaticResource ScoreCaption}" />
+                                <Label Grid.Column="2" Text="{Binding TotalScore}" Style="{StaticResource ScoreValue}" />
+                                <Label Grid.Column="2" Grid.Row="1" Text="{loc:Translate WordAssoc_Score}" Style="{StaticResource ScoreCaption}" />
+                            </Grid>
+                        </Border>
+                        <shiny:PillView Text="{loc:Translate WordAssoc_NewAllTimeHigh}" Type="Success" FontSize="15" HorizontalOptions="Center" IsVisible="{Binding IsAllTimeHigh}" />
+                        <shiny:PillView Text="{loc:Translate WordAssoc_BestWeek}" Type="Info" FontSize="15" HorizontalOptions="Center" IsVisible="{Binding IsWeeklyHigh}" />
+                        <shiny:ShinyButton Text="{loc:Translate Common_PlayAgain}" HorizontalOptions="Center" Command="{Binding PlayAgainCommand}" />
+                        <shiny:ShinyButton Text="{loc:Translate Common_Done}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                    </VerticalStackLayout>
+                </ScrollView>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollView>
+                        <VerticalStackLayout Padding="16,20" Spacing="16" MaximumWidthRequest="820">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding WordCounter}" Style="{StaticResource Body2}" />
+                                <Label Text="{Binding CurrentWord.TargetLanguageTerm}" Style="{StaticResource LargeTitle}" />
+                                <Label Text="{Binding CurrentWord.NativeLanguageTerm}" Style="{StaticResource Body1}" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="4" IsVisible="{Binding ShowHint}">
+                                <Label Text="{loc:Translate WordAssoc_WriteClues}" Style="{StaticResource Body2}" FontAttributes="Italic" />
+                                <Label Text="{loc:Translate WordAssoc_ClueBonus}" Style="{StaticResource Caption1}" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding CurrentClues}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:WordAssociationClue">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" Style="{StaticResource Icon}" TextColor="{StaticResource Success}"
+                                                   VerticalOptions="Start" IsVisible="{Binding IsRelatedGrade}" />
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Cancel}" Style="{StaticResource Icon}" TextColor="{StaticResource Danger}"
+                                                   VerticalOptions="Start" IsVisible="{Binding IsUnrelatedGrade}" />
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Schedule}" Style="{StaticResource Icon}" VerticalOptions="Start" IsVisible="{Binding IsPending}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                <HorizontalStackLayout Spacing="6">
+                                                    <Label Text="{Binding Text}" Style="{StaticResource Body1}" VerticalOptions="Center" />
+                                                    <shiny:PillView Text="2x" Type="Info" VerticalOptions="Center" IsVisible="{Binding ShowDouble}" />
+                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding Explanation}" Style="{StaticResource Caption1}" IsVisible="{Binding HasExplanation}" />
+                                                <Label Text="{Binding CorrectionText}" Style="{StaticResource Caption2}" FontAttributes="Italic" IsVisible="{Binding HasCorrection}" />
+                                            </VerticalStackLayout>
+                                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Close}" TextColor="{StaticResource Danger}"
+                                                    IsVisible="{Binding IsPending}" VerticalOptions="Start"
+                                                    Command="{Binding RemoveClueCommand, Source={RelativeSource AncestorType={x:Type local:WordAssociationViewModel}}, x:DataType=local:WordAssociationViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsGrading}">
+                                <ActivityIndicator IsRunning="{Binding IsGrading}" WidthRequest="18" HeightRequest="18" />
+                                <Label Text="{loc:Translate WordAssoc_GradingClues}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+
+                            <Label Text="{Binding WordScoreText}" Style="{StaticResource Body1Strong}" IsVisible="{Binding HasGraded}" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <Border Grid.Row="1" Style="{StaticResource ActivityBar}">
+                        <VerticalStackLayout Spacing="10" MaximumWidthRequest="820">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <shiny:TextEntry Placeholder="{loc:Translate WordAssoc_TypeClue}" Text="{Binding UserInput, Mode=TwoWay}"
+                                                 IsReadOnly="{Binding IsGrading}" ReturnType="Send" CompletedCommand="{Binding AddClueCommand}" />
+                                <shiny:ShinyButton Grid.Column="1" LeftMotionIcon="plus" ContentPadding="10" Command="{Binding AddClueCommand}"
+                                                   SemanticProperties.Description="Add" />
+                            </Grid>
+                            <shiny:ShinyButton Text="{loc:Translate WordAssoc_GradeClues}" LeftMotionIcon="check" HorizontalOptions="Fill"
+                                               IsVisible="{Binding HasPending}" Command="{Binding GradeCurrentWordCommand}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <shiny:ShinyButton LeftMotionIcon="chevron-left" Appearance="Outlined" ContentPadding="8"
+                                                   IsEnabled="{Binding CanGoPrevious}" Command="{Binding PreviousWordCommand}" />
+                                <Label Grid.Column="1" Text="{Binding WordPosition}" Style="{StaticResource Body2}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                <shiny:ShinyButton Grid.Column="2" Text="{loc:Translate WordAssoc_Next}" Appearance="Outlined"
+                                                   IsVisible="{Binding IsNotLastWord}" IsEnabled="{Binding CanMoveOn}" Command="{Binding NextWordCommand}" />
+                                <shiny:ShinyButton Grid.Column="2" Text="{loc:Translate WordAssoc_FinishRound}"
+                                                   IsVisible="{Binding IsLastWord}" IsEnabled="{Binding CanMoveOn}" Command="{Binding FinishRoundCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+</shiny:ShinyContentPage>

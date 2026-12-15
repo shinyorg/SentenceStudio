@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.Android/buildTransitive/Platform.Maui.Skia.Android.props" />
+
+    <!-- No UseMaui: MAUI's packages come in through SentenceStudio.App and the host, which swaps MAUI's Android
+         assemblies for its portable ones. -->
+    <PropertyGroup>
+        <TargetFramework>$(BaseTargetFramework)-android</TargetFramework>
+        <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
+        <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="Shiny.AiConversation.Stores.SqliteDocDb" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.Android/Platform.Maui.Skia.Android.csproj" />
+    </ItemGroup>
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.Android/buildTransitive/Platform.Maui.Skia.Android.targets" />
+
+</Project>

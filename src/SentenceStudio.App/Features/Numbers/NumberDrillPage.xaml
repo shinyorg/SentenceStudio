@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Numbers"
+             x:Class="SentenceStudio.Features.Numbers.NumberDrillPage"
+             x:DataType="local:NumberDrillViewModel"
+             Title="{loc:Translate PlanItemNumberDrillTitle}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="1" Command="{Binding PickChoiceCommand}" CommandParameter="1" Description="{loc:Translate Shortcuts_PickChoice1}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="2" Command="{Binding PickChoiceCommand}" CommandParameter="2" Description="{loc:Translate Shortcuts_PickChoice2}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="3" Command="{Binding PickChoiceCommand}" CommandParameter="3" Description="{loc:Translate Shortcuts_PickChoice3}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="4" Command="{Binding PickChoiceCommand}" CommandParameter="4" Description="{loc:Translate Shortcuts_PickChoice4}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding AdvanceCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding PlayAudioCommand}" Description="{loc:Translate Shortcuts_PlayAudio}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <ContentPage.Resources>
+        <!-- a counter chip / time card: outlined, then green or red once graded -->
+        <Style x:Key="NumberChoiceButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="MinimumWidthRequest" Value="96" />
+            <Setter Property="MinimumHeightRequest" Value="64" />
+            <Setter Property="Margin" Value="6" />
+            <Setter Property="CornerRadius" Value="14" />
+        </Style>
+    </ContentPage.Resources>
+
+    <shiny:StateView CurrentState="{Binding State}">
+
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <!-- not available: no active learner, or not learning Korean -->
+        <shiny:StateViewState Name="Gate">
+            <VerticalStackLayout Padding="24" Spacing="16" MaximumWidthRequest="640" HorizontalOptions="Center" VerticalOptions="Center">
+                <Label Text="{Binding GateText}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                <Button Text="{loc:Translate Common_GoBack}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+            </VerticalStackLayout>
+        </shiny:StateViewState>
+
+        <!-- ============ SETUP ============ -->
+        <shiny:StateViewState Name="Setup">
+            <ScrollView>
+                <VerticalStackLayout Padding="16" MaximumWidthRequest="640">
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <VerticalStackLayout Spacing="20">
+                            <Label Text="{loc:Translate NumberDrill_ChooseDrill}" Style="{StaticResource Title3}" />
+
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{loc:Translate NumberDrill_Context}" Style="{StaticResource Body2Strong}" />
+                                <shiny:ChipGroup ItemsSource="{Binding Contexts}" SelectedItem="{Binding SelectedContext, Mode=TwoWay}" ShowSelectionCheck="False">
+                                    <shiny:ChipGroup.ItemTemplate>
+                                        <DataTemplate x:DataType="local:NumberContextOption">
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{Binding Icon}" FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" FontSize="16" VerticalTextAlignment="Center" />
+                                                <Label Text="{Binding DisplayName}" FontSize="14" VerticalTextAlignment="Center" />
+                                            </HorizontalStackLayout>
+                                        </DataTemplate>
+                                    </shiny:ChipGroup.ItemTemplate>
+                                </shiny:ChipGroup>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{loc:Translate NumberDrill_Mode}" Style="{StaticResource Body2Strong}" />
+                                <shiny:ChipGroup ItemsSource="{Binding SubModes}" SelectedItem="{Binding SelectedSubMode, Mode=TwoWay}" ShowSelectionCheck="False" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{Binding ItemsLabel}" Style="{StaticResource Body2Strong}" />
+                                <HorizontalStackLayout Spacing="12">
+                                    <Button Text="{x:Static fonts:MaterialSymbolsFont.Remove}" Style="{StaticResource IconButton}"
+                                            SemanticProperties.Description="{loc:Translate NumberDrill_FewerItems}" Command="{Binding FewerItemsCommand}" />
+                                    <Label Text="{Binding ItemCount}" Style="{StaticResource Body1}" VerticalTextAlignment="Center" />
+                                    <Button Text="{x:Static fonts:MaterialSymbolsFont.Add}" Style="{StaticResource IconButton}"
+                                            SemanticProperties.Description="{loc:Translate NumberDrill_MoreItems}" Command="{Binding MoreItemsCommand}" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+
+                            <HorizontalStackLayout Spacing="8">
+                                <CheckBox IsChecked="{Binding DueOnlySelected, Mode=TwoWay}" VerticalOptions="Center" />
+                                <Label Text="{loc:Translate NumberDrill_DueOnly}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+
+                            <shiny:ShinyButton Text="{loc:Translate NumberDrill_StartSession}" Command="{Binding StartSessionCommand}" HorizontalOptions="Fill" />
+
+                            <Border Style="{StaticResource Card}" Padding="12" Stroke="{StaticResource Warning}" IsVisible="{Binding HasError}">
+                                <HorizontalStackLayout Spacing="8">
+                                    <Label Style="{StaticResource Icon}" FontSize="18" Text="{x:Static fonts:MaterialSymbolsFont.Warning}" TextColor="{StaticResource Warning}" />
+                                    <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                                </HorizontalStackLayout>
+                            </Border>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+
+        <!-- ============ ITEM ============ -->
+        <shiny:StateViewState Name="InSession">
+            <Grid RowDefinitions="*,Auto">
+                <ScrollView>
+                    <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="640">
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <shiny:PillView Text="{Binding SystemText}" Type="{Binding SystemPillType}" FontSize="13" FontAttributes="Bold" HorizontalOptions="Start" />
+                            <HorizontalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="{Binding ContextIcon}" FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" FontSize="16" Style="{StaticResource Caption1}" VerticalTextAlignment="Center" />
+                                <Label Text="{Binding ContextCode}" Style="{StaticResource Caption1}" VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Padding="12" Stroke="{StaticResource Warning}" IsVisible="{Binding HasError}">
+                            <HorizontalStackLayout Spacing="8">
+                                <Label Style="{StaticResource Icon}" FontSize="18" Text="{x:Static fonts:MaterialSymbolsFont.Warning}" TextColor="{StaticResource Warning}" />
+                                <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+                        </Border>
+
+                        <!-- prompts (hidden once graded) -->
+                        <VerticalStackLayout Spacing="16" IsVisible="{Binding ShowPrompt}">
+
+                            <!-- ListenAndType -->
+                            <Button IsVisible="{Binding IsListenAndType}" Text="{Binding PlayText}" Style="{StaticResource PrimaryButton}"
+                                    FontSize="20" Padding="28,16" HorizontalOptions="Center" Margin="0,16" Command="{Binding PlayAudioCommand}">
+                                <Button.ImageSource>
+                                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{Binding PlayIcon}" Size="24"
+                                                     Color="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}" />
+                                </Button.ImageSource>
+                            </Button>
+
+                            <!-- ReadAndProduce -->
+                            <Label IsVisible="{Binding IsReadAndProduce}" Text="{Binding DisplayPrompt}" Style="{StaticResource Headline}" FontSize="48"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" Margin="0,16" />
+
+                            <!-- TapTheCounter: sentence frame + counter chips -->
+                            <VerticalStackLayout IsVisible="{Binding IsTapTheCounter}" Spacing="16" Margin="0,16">
+                                <HorizontalStackLayout IsVisible="{Binding HasNounCue}" Spacing="4" HorizontalOptions="Center">
+                                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Sell}" FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Style="{StaticResource Caption1}" FontSize="16" VerticalTextAlignment="Center" />
+                                    <Label Text="{Binding NounCue}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                                </HorizontalStackLayout>
+                                <Label Style="{StaticResource Headline}" FontSize="40">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding PromptBefore}" />
+                                            <Span Text="___" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" FontAttributes="Bold" />
+                                            <Span Text="{Binding PromptAfter}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <FlexLayout Wrap="Wrap" JustifyContent="Center" BindableLayout.ItemsSource="{Binding Choices}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:NumberChoiceOption">
+                                            <Button Text="{Binding Text}" Style="{StaticResource NumberChoiceButton}"
+                                                    Command="{Binding TapChoiceCommand, Source={RelativeSource AncestorType={x:Type local:NumberDrillViewModel}}, x:DataType=local:NumberDrillViewModel}"
+                                                    CommandParameter="{Binding .}">
+                                                <Button.Triggers>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding Result}" Value="correct">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Success}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource Success}" />
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding Result}" Value="incorrect">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                </Button.Triggers>
+                                            </Button>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </VerticalStackLayout>
+
+                            <!-- ListenAndPlace: audio + three time cards -->
+                            <VerticalStackLayout IsVisible="{Binding IsListenAndPlace}" Spacing="16" Margin="0,16">
+                                <Button Text="{Binding PlayAudioText}" Style="{StaticResource PrimaryButton}" FontSize="20" Padding="28,16"
+                                        HorizontalOptions="Center" Command="{Binding PlayAudioCommand}">
+                                    <Button.ImageSource>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Volume_up}" Size="24"
+                                                         Color="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}" />
+                                    </Button.ImageSource>
+                                </Button>
+                                <Label Text="{loc:Translate NumberDrillListenAndPlaceInstructions}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                                <FlexLayout Wrap="Wrap" JustifyContent="Center" BindableLayout.ItemsSource="{Binding Choices}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:NumberChoiceOption">
+                                            <Button Text="{Binding Text}" Style="{StaticResource NumberChoiceButton}"
+                                                    Command="{Binding TapChoiceCommand, Source={RelativeSource AncestorType={x:Type local:NumberDrillViewModel}}, x:DataType=local:NumberDrillViewModel}"
+                                                    CommandParameter="{Binding .}">
+                                                <Button.Triggers>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding Result}" Value="correct">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Success}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource Success}" />
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding Result}" Value="incorrect">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                </Button.Triggers>
+                                            </Button>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                                <Button Text="{loc:Translate NumberDrillReplayAudio}" Style="{StaticResource SecondaryButton}" FontSize="13" Padding="12,6"
+                                        HorizontalOptions="Center" Command="{Binding PlayAudioCommand}" />
+                            </VerticalStackLayout>
+
+                            <!-- hints (text-entry modes only) -->
+                            <shiny:Expander IsVisible="{Binding HasHints}" HeaderText="{loc:Translate NumberDrill_ShowHint}">
+                                <VerticalStackLayout Spacing="4" Padding="8,4" BindableLayout.ItemsSource="{Binding Hints}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Label Text="{Binding ., StringFormat='• {0}'}" Style="{StaticResource Body2}" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </shiny:Expander>
+
+                            <!-- answer (text-entry modes only) -->
+                            <VerticalStackLayout IsVisible="{Binding IsTextEntry}" Spacing="12">
+                                <shiny:TextEntry Text="{Binding UserAnswer, Mode=TwoWay}" Placeholder="{Binding Placeholder}"
+                                                 IsAutoCompleteEnabled="False" ReturnType="Go" CompletedCommand="{Binding SubmitAnswerCommand}" />
+                                <shiny:ShinyButton Text="{loc:Translate Common_Submit}" Command="{Binding SubmitAnswerCommand}" HorizontalOptions="Fill" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <!-- Disambiguate: two paired prompts (they stay after Submit to show each hint with its result) -->
+                        <VerticalStackLayout IsVisible="{Binding IsDisambiguate}" Spacing="12">
+                            <Border Style="{StaticResource Card}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding ResultA}" Value="correct">
+                                        <Setter Property="Stroke" Value="{StaticResource Success}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding ResultA}" Value="incorrect">
+                                        <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <VerticalStackLayout Spacing="10">
+                                    <Label Text="{loc:Translate NumberDrill_PromptA}" Style="{StaticResource Caption1}" />
+                                    <Label Text="{Binding PromptA}" Style="{StaticResource Title3}" />
+                                    <shiny:ChipGroup ItemsSource="{Binding ChoicesA}" SelectedItem="{Binding SelectedAnswerA, Mode=TwoWay}"
+                                                     IsReadOnly="{Binding ShowFeedback}" ShowSelectionCheck="False" />
+                                    <Border IsVisible="{Binding ShowHintA}" Padding="10" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                                        <HorizontalStackLayout Spacing="6">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Info}" FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" FontSize="16" VerticalTextAlignment="Center" />
+                                            <Label Text="{Binding HintA}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding ResultB}" Value="correct">
+                                        <Setter Property="Stroke" Value="{StaticResource Success}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding ResultB}" Value="incorrect">
+                                        <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <VerticalStackLayout Spacing="10">
+                                    <Label Text="{loc:Translate NumberDrill_PromptB}" Style="{StaticResource Caption1}" />
+                                    <Label Text="{Binding PromptB}" Style="{StaticResource Title3}" />
+                                    <shiny:ChipGroup ItemsSource="{Binding ChoicesB}" SelectedItem="{Binding SelectedAnswerB, Mode=TwoWay}"
+                                                     IsReadOnly="{Binding ShowFeedback}" ShowSelectionCheck="False" />
+                                    <Border IsVisible="{Binding ShowHintB}" Padding="10" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                                        <HorizontalStackLayout Spacing="6">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Info}" FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" FontSize="16" VerticalTextAlignment="Center" />
+                                            <Label Text="{Binding HintB}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Border>
+                            <shiny:ShinyButton IsVisible="{Binding ShowPrompt}" Text="{loc:Translate NumberDrillSubmitBoth}" Command="{Binding SubmitBothCommand}" HorizontalOptions="Fill" />
+                        </VerticalStackLayout>
+
+                        <!-- feedback -->
+                        <VerticalStackLayout IsVisible="{Binding ShowFeedback}" Spacing="12">
+                            <Border Style="{StaticResource Card}" StrokeThickness="2" Stroke="{StaticResource Danger}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsCorrect}" Value="True">
+                                        <Setter Property="Stroke" Value="{StaticResource Success}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <VerticalStackLayout Spacing="8">
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Style="{StaticResource Icon}" FontSize="28" Text="{x:Static fonts:MaterialSymbolsFont.Cancel}" TextColor="{StaticResource Danger}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsCorrect}" Value="True">
+                                                    <Setter Property="Text" Value="{x:Static fonts:MaterialSymbolsFont.Check_circle}" />
+                                                    <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label Text="{Binding Verdict}" Style="{StaticResource Title3}" VerticalTextAlignment="Center" />
+                                    </HorizontalStackLayout>
+
+                                    <Label IsVisible="{Binding HasYouTyped}" Style="{StaticResource Body2}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{loc:Translate NumberDrill_YouTyped}" FontAttributes="Bold" />
+                                                <Span Text=" " />
+                                                <Span Text="{Binding YouTyped}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label IsVisible="{Binding HasDigitDisplay}" Style="{StaticResource Body2}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{loc:Translate NumberDrill_Number}" FontAttributes="Bold" />
+                                                <Span Text=" " />
+                                                <Span Text="{Binding DigitDisplay}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label Style="{StaticResource Body2}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{loc:Translate NumberDrill_Korean}" FontAttributes="Bold" />
+                                                <Span Text=" " />
+                                                <Span Text="{Binding CanonicalAnswer}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label IsVisible="{Binding HasErrorTip}" Style="{StaticResource Body2}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding ErrorClass}" FontAttributes="Bold" />
+                                                <Span Text=": " FontAttributes="Bold" />
+                                                <Span Text="{Binding ErrorTip}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label Text="{Binding MasteryText}" Style="{StaticResource Caption1}"
+                                           IsVisible="{Binding HasMastery}" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <!-- grader edge-case escape hatch -->
+                            <Button IsVisible="{Binding CanOverride}" Text="{loc:Translate NumberDrill_IWasCorrect}" Style="{StaticResource SecondaryButton}"
+                                    TextColor="{StaticResource Success}" BorderColor="{StaticResource Success}" FontSize="13" Padding="12,6"
+                                    HorizontalOptions="Center" Command="{Binding OverrideAsCorrectCommand}" />
+
+                            <shiny:ShinyButton Text="{Binding NextText}" Command="{Binding NextCommand}" HorizontalOptions="Fill" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+
+                <!-- footer: progress and correct count -->
+                <Border Grid.Row="1" StrokeThickness="0" Padding="16,10"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
+                    <Grid ColumnDefinitions="*,Auto" MaximumWidthRequest="640">
+                        <Label Text="{Binding ProgressText}" Style="{StaticResource Body1}" VerticalTextAlignment="Center" />
+                        <shiny:PillView Grid.Column="1" Text="{Binding CorrectCountText}" Type="Success" FontSize="13" FontAttributes="Bold" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </shiny:StateViewState>
+
+        <!-- ============ SUMMARY ============ -->
+        <shiny:StateViewState Name="Summary">
+            <ScrollView>
+                <VerticalStackLayout Padding="16" MaximumWidthRequest="640">
+                    <Border Style="{StaticResource Card}" Padding="24">
+                        <VerticalStackLayout Spacing="20">
+                            <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                                <Label Style="{StaticResource Icon}" FontSize="30" Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" TextColor="{StaticResource Success}" />
+                                <Label Text="{loc:Translate NumberDrill_SessionComplete}" Style="{StaticResource Title1}" VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="2">
+                                <Label Text="{Binding SummaryCorrect}" Style="{StaticResource Title2}" TextColor="{StaticResource Success}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Row="1" Text="{loc:Translate Common_Correct}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="1" Text="{Binding SummaryMedian}" Style="{StaticResource Title2}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="1" Grid.Row="1" Text="{loc:Translate NumberDrill_MedianTime}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                            </Grid>
+
+                            <VerticalStackLayout IsVisible="{Binding HasPatterns}" Spacing="6">
+                                <Label Text="{loc:Translate NumberDrill_PatternsToReview}" Style="{StaticResource Title3}" />
+                                <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Patterns}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:NumberPatternRow">
+                                            <Grid ColumnDefinitions="*,Auto" Padding="0,4">
+                                                <Label Text="{Binding ErrorClass}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                                                <shiny:PillView Grid.Column="1" Text="{Binding Count}" Type="Warning" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button Text="{loc:Translate NumberDrill_AnotherRound}" Style="{StaticResource PrimaryButton}" Command="{Binding TryAgainCommand}" />
+                                <Button Grid.Column="1" Text="{loc:Translate Common_Done}" Style="{StaticResource SecondaryButton}" Command="{Binding GoBackCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:controls="clr-namespace:SentenceStudio.Controls"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Diary"
+             x:Class="SentenceStudio.Features.Diary.DiaryViewerPage"
+             x:DataType="local:DiaryViewerViewModel"
+             Title="{Binding Title}">
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="NotFound">
+            <VerticalStackLayout Padding="16" Spacing="12" VerticalOptions="Center" HorizontalOptions="Center">
+                <Label Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                       Text="{x:Static fonts:MaterialSymbolsFont.Warning}" TextColor="{StaticResource Warning}" />
+                <Label Text="{loc:Translate Diary_NotFound}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                <Button Text="{loc:Translate Common_GoBack}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Command="{Binding BackCommand}" />
+            </VerticalStackLayout>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <ScrollView>
+                <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="900">
+                    <!-- prompt -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasPrompt}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{loc:Translate Diary_Prompt}" Style="{StaticResource Caption1Strong}" TextTransform="Uppercase" />
+                            <Label Text="{Binding PromptText}" Style="{StaticResource Body1}" />
+                            <Label Text="{Binding PromptHint}" Style="{StaticResource Caption1}" IsVisible="{Binding HasPromptHint}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- entry -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding Date}" Style="{StaticResource Caption1}" />
+                                <Label Grid.Column="1" Text="{Binding WordCount}" Style="{StaticResource Caption1}" />
+                            </Grid>
+                            <Label Text="{Binding Content}" Style="{StaticResource Body1}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- feedback -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                <Label Grid.Column="1" Text="{loc:Translate Diary_AiFeedback}" Style="{StaticResource Title3}" VerticalTextAlignment="Center" />
+                                <HorizontalStackLayout Grid.Column="2" Spacing="6">
+                                    <ActivityIndicator IsRunning="{Binding IsLoadingFeedback}" IsVisible="{Binding IsLoadingFeedback}" HeightRequest="20" WidthRequest="20" />
+                                    <Button Text="{Binding FeedbackButtonText}" Style="{StaticResource SecondaryButton}" Padding="12,6"
+                                            Command="{Binding LoadFeedbackCommand}" />
+                                </HorizontalStackLayout>
+                            </Grid>
+
+                            <VerticalStackLayout Spacing="2" IsVisible="{Binding HasRecommended}">
+                                <Label Text="{loc:Translate Diary_Recommended}" Style="{StaticResource Caption1Strong}" TextTransform="Uppercase" />
+                                <Label Text="{Binding Recommended}" Style="{StaticResource Body1}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="2" IsVisible="{Binding HasNotes}">
+                                <Label Text="{loc:Translate Diary_Notes}" Style="{StaticResource Caption1Strong}" TextTransform="Uppercase" />
+                                <Label Text="{Binding Notes}" Style="{StaticResource Body2}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="2" IsVisible="{Binding HasStrengths}">
+                                <Label Text="{loc:Translate Diary_Strengths}" Style="{StaticResource Caption1Strong}" TextTransform="Uppercase" />
+                                <Label Text="{Binding Strengths}" Style="{StaticResource Body2}" />
+                            </VerticalStackLayout>
+
+                            <Label Text="{loc:Translate Diary_FeedbackHint}" Style="{StaticResource Body2}" IsVisible="{Binding ShowFeedbackHint}" />
+                            <controls:AiNotConfiguredView IsVisible="{Binding AiMissing}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

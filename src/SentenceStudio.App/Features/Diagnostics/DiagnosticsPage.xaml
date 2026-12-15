@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Diagnostics"
+             x:Class="SentenceStudio.Features.Diagnostics.DiagnosticsPage"
+             x:DataType="local:DiagnosticsViewModel"
+             Title="{loc:Translate DebugHealth_Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Refresh}" Command="{Binding LoadCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Refresh}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <shiny:TableView MaximumWidthRequest="900">
+                <shiny:TableRoot>
+                    <shiny:TableSection Title="App" ItemsSource="{Binding App}">
+                        <shiny:TableSection.ItemTemplate>
+                            <DataTemplate x:DataType="local:DiagnosticRow">
+                                <shiny:LabelCell Title="{Binding Name}" ValueText="{Binding Value}" Description="{Binding Description}" />
+                            </DataTemplate>
+                        </shiny:TableSection.ItemTemplate>
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="{loc:Translate DebugHealth_Database}" ItemsSource="{Binding Storage}">
+                        <shiny:TableSection.ItemTemplate>
+                            <DataTemplate x:DataType="local:DiagnosticRow">
+                                <shiny:LabelCell Title="{Binding Name}" ValueText="{Binding Value}" Description="{Binding Description}" />
+                            </DataTemplate>
+                        </shiny:TableSection.ItemTemplate>
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="{loc:Translate DebugHealth_UserProfile}" ItemsSource="{Binding Profile}">
+                        <shiny:TableSection.ItemTemplate>
+                            <DataTemplate x:DataType="local:DiagnosticRow">
+                                <shiny:LabelCell Title="{Binding Name}" ValueText="{Binding Value}" Description="{Binding Description}" />
+                            </DataTemplate>
+                        </shiny:TableSection.ItemTemplate>
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="AI" ItemsSource="{Binding Ai}">
+                        <shiny:TableSection.ItemTemplate>
+                            <DataTemplate x:DataType="local:DiagnosticRow">
+                                <shiny:LabelCell Title="{Binding Name}" ValueText="{Binding Value}" Description="{Binding Description}" />
+                            </DataTemplate>
+                        </shiny:TableSection.ItemTemplate>
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="Speech" ItemsSource="{Binding Speech}">
+                        <shiny:TableSection.ItemTemplate>
+                            <DataTemplate x:DataType="local:DiagnosticRow">
+                                <shiny:LabelCell Title="{Binding Name}" ValueText="{Binding Value}" Description="{Binding Description}" />
+                            </DataTemplate>
+                        </shiny:TableSection.ItemTemplate>
+                    </shiny:TableSection>
+
+                    <shiny:TableSection Title="Documents" ItemsSource="{Binding Documents}">
+                        <shiny:TableSection.ItemTemplate>
+                            <DataTemplate x:DataType="local:DiagnosticRow">
+                                <shiny:LabelCell Title="{Binding Name}" ValueText="{Binding Value}" />
+                            </DataTemplate>
+                        </shiny:TableSection.ItemTemplate>
+                    </shiny:TableSection>
+                </shiny:TableRoot>
+            </shiny:TableView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

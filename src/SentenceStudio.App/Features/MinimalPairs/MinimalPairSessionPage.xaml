@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.MinimalPairs"
+             x:Class="SentenceStudio.Features.MinimalPairs.MinimalPairSessionPage"
+             x:DataType="local:MinimalPairSessionViewModel"
+             Title="{loc:Translate Activity_MinimalPairs}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="1" Command="{Binding PickChoiceCommand}" CommandParameter="1" Description="{loc:Translate Shortcuts_PickChoice1}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="2" Command="{Binding PickChoiceCommand}" CommandParameter="2" Description="{loc:Translate Shortcuts_PickChoice2}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding CheckAnswerCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding ReplayCommand}" Description="{loc:Translate Shortcuts_PlayAudio}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <ContentPage.Resources>
+        <!-- one answer tile; its BindingContext is an AnswerTile -->
+        <ControlTemplate x:Key="TileTemplate" x:DataType="local:AnswerTile">
+            <Border Style="{StaticResource Card}" WidthRequest="150" HeightRequest="150" StrokeThickness="3" Padding="8"
+                    BindingContext="{Binding Source={RelativeSource TemplatedParent}, Path=BindingContext}">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding TileState}" Value="{x:Static local:AnswerTileState.Selected}">
+                        <Setter Property="Stroke" Value="{StaticResource Success}" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border" Binding="{Binding TileState}" Value="{x:Static local:AnswerTileState.Correct}">
+                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border" Binding="{Binding TileState}" Value="{x:Static local:AnswerTileState.Wrong}">
+                        <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Grid>
+                    <Label Text="{Binding Text}" Style="{StaticResource Title2}" HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+                    <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Check}" IsVisible="{Binding ShowCheck}"
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                           HorizontalOptions="End" VerticalOptions="Start" />
+                </Grid>
+            </Border>
+        </ControlTemplate>
+    </ContentPage.Resources>
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Empty">
+            <VerticalStackLayout Spacing="16" Padding="16,48" HorizontalOptions="Center">
+                <Label Text="{loc:Translate MinimalPairSession_NoPairs}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                <Label Text="{Binding ErrorMessage}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                <Button Text="{loc:Translate Common_GoBack}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+            </VerticalStackLayout>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Session">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,24" Spacing="24" MaximumWidthRequest="700">
+                    <shiny:ProgressBar Value="{Binding Progress}" TrackHeight="6" BarColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding TrialText}" Style="{StaticResource Body2}" HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                        <HorizontalStackLayout Spacing="24" HorizontalOptions="Center">
+                            <HorizontalStackLayout Spacing="4">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Check}" TextColor="{StaticResource Success}" />
+                                <Label Text="{Binding CorrectCount}" Style="{StaticResource Title3}" TextColor="{StaticResource Success}" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="4">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Close}" TextColor="{StaticResource Danger}" />
+                                <Label Text="{Binding IncorrectCount}" Style="{StaticResource Title3}" TextColor="{StaticResource Danger}" />
+                            </HorizontalStackLayout>
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding ErrorMessage}" Style="{StaticResource Caption1}" TextColor="{StaticResource Warning}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+
+                    <HorizontalStackLayout Spacing="24" HorizontalOptions="Center" Margin="0,24">
+                        <ContentView ControlTemplate="{StaticResource TileTemplate}" BindingContext="{Binding Left}">
+                            <ContentView.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SelectWordCommand, Source={RelativeSource AncestorType={x:Type local:MinimalPairSessionViewModel}}}" CommandParameter="{Binding .}" x:DataType="local:AnswerTile" />
+                            </ContentView.GestureRecognizers>
+                        </ContentView>
+                        <ContentView ControlTemplate="{StaticResource TileTemplate}" BindingContext="{Binding Right}">
+                            <ContentView.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SelectWordCommand, Source={RelativeSource AncestorType={x:Type local:MinimalPairSessionViewModel}}}" CommandParameter="{Binding .}" x:DataType="local:AnswerTile" />
+                            </ContentView.GestureRecognizers>
+                        </ContentView>
+                    </HorizontalStackLayout>
+
+                    <HorizontalStackLayout Spacing="12" HorizontalOptions="Center">
+                        <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate MinimalPairSession_Replay}" Command="{Binding ReplayCommand}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Volume_up}" Size="18"
+                                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                        <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate MinimalPairSession_CheckAnswer}" Command="{Binding CheckAnswerCommand}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Summary">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,48" Spacing="24" HorizontalOptions="Center">
+                    <Label Text="{loc:Translate MinimalPairSession_SessionSummary}" Style="{StaticResource Title1}" HorizontalOptions="Center" />
+                    <Border Style="{StaticResource Card}" Padding="24" MinimumWidthRequest="300">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="16">
+                            <Label Text="{loc:Translate MinimalPairSession_Correct}" Style="{StaticResource Body1}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding CorrectCount}" Style="{StaticResource Title2}" TextColor="{StaticResource Success}" />
+                            <Label Grid.Row="1" Text="{loc:Translate MinimalPairSession_Incorrect}" Style="{StaticResource Body1}" VerticalOptions="Center" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding IncorrectCount}" Style="{StaticResource Title2}" TextColor="{StaticResource Danger}" />
+                            <Label Grid.Row="2" Text="{loc:Translate Common_Accuracy}" Style="{StaticResource Body1}" VerticalOptions="Center" />
+                            <Label Grid.Row="2" Grid.Column="1" Text="{Binding AccuracyText}" Style="{StaticResource Title2}" />
+                            <Label Grid.Row="3" Text="{loc:Translate MinimalPairSession_Duration}" Style="{StaticResource Body1}" VerticalOptions="Center" />
+                            <Label Grid.Row="3" Grid.Column="1" Text="{Binding DurationText}" Style="{StaticResource Title2}" />
+                        </Grid>
+                    </Border>
+                    <Button Text="{loc:Translate Common_Done}" Style="{StaticResource PrimaryButton}" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

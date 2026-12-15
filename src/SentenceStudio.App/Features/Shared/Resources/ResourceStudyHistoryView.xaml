@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:progress="clr-namespace:SentenceStudio.Services.Progress;assembly=SentenceStudio.Core"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Shared.Resources"
+             x:Class="SentenceStudio.Features.Shared.Resources.ResourceStudyHistoryView">
+
+    <shiny:StateView x:Name="Root" x:DataType="local:ResourceStudyHistoryState" CurrentState="{Binding State}">
+        <shiny:StateViewState Name="None">
+            <BoxView HeightRequest="0" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Loading">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{Binding StudyTitle}" Style="{StaticResource Title3}" />
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Start" HeightRequest="20" />
+                </VerticalStackLayout>
+            </Border>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Failed">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{Binding StudyTitle}" Style="{StaticResource Title3}" />
+                    <Label Text="{loc:Translate ResourceEdit_StudyLoadFailed}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" />
+                    <Button Text="{loc:Translate Common_Retry}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start"
+                            Command="{Binding RetryCommand}" />
+                </VerticalStackLayout>
+            </Border>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <VerticalStackLayout Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding StudyTitle}" Style="{StaticResource Title3}" />
+                        <Label Text="{Binding StudyEmpty}" Style="{StaticResource Body2}" IsVisible="{Binding HasStudyEmpty}" />
+                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Study}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="progress:ResourceStudyLine">
+                                    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="12">
+                                        <Label Text="{Binding Label}" Style="{StaticResource Body2Strong}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                                        <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource Body2}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding MasteryTitle}" Style="{StaticResource Title3}" />
+                        <Label Text="{Binding MasteryEmpty}" Style="{StaticResource Body2}" IsVisible="{Binding HasMasteryEmpty}" />
+                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Mastery}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="progress:ResourceStudyLine">
+                                    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="12">
+                                        <Label Text="{Binding Label}" Style="{StaticResource Body2Strong}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                                        <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource Body2}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentView>

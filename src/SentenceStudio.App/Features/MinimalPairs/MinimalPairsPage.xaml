@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.MinimalPairs"
+             x:Class="SentenceStudio.Features.MinimalPairs.MinimalPairsPage"
+             x:DataType="local:MinimalPairsViewModel"
+             Title="{loc:Translate Activity_MinimalPairs}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate MinimalPairs_CreatePair}" Command="{Binding CreatePairCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Add}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="16" MaximumWidthRequest="1100">
+        <!-- mode selector -->
+        <FlexLayout Wrap="Wrap" AlignItems="Center" JustifyContent="Start">
+            <Label Text="{loc:Translate MinimalPairs_Mode}" Style="{StaticResource Body1Strong}" VerticalOptions="Center" Margin="0,0,12,8" />
+            <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" Margin="0,0,12,8">
+                <shiny:ShinyButton Text="{loc:Translate MinimalPairs_Focus}" />
+                <shiny:ShinyButton Text="{loc:Translate MinimalPairs_Mixed}" />
+            </shiny:ButtonGroup>
+            <Button Text="{Binding StartText}" Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding HasPairs}" IsEnabled="{Binding CanStart}"
+                    Command="{Binding StartSessionCommand}" Margin="0,0,0,8" />
+        </FlexLayout>
+
+        <shiny:StateView Grid.Row="1" CurrentState="{Binding State}">
+            <shiny:StateViewState Name="Loading">
+                <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout Spacing="20" Padding="16,48" HorizontalOptions="Center" VerticalOptions="Start">
+                    <Label Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center" Text="{x:Static fonts:MaterialSymbolsFont.Graphic_eq}" TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                    <Label Text="{loc:Translate MinimalPairs_NoPairs}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                    <Button Text="{loc:Translate MinimalPairs_CreateFirstPair}" Style="{StaticResource PrimaryButton}" HorizontalOptions="Center" Command="{Binding CreatePairCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <CollectionView ItemsSource="{Binding Pairs}" SelectionMode="None">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="local:MinimalPairItem">
+                            <Border Style="{StaticResource Card}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectPairCommand, Source={RelativeSource AncestorType={x:Type local:MinimalPairsViewModel}}}" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding WordA}" Style="{StaticResource Title3}" />
+                                            <Label Text="{loc:Translate MinimalPairs_Vs}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                            <Label Text="{Binding WordB}" Style="{StaticResource Title3}" />
+                                        </HorizontalStackLayout>
+                                        <Label Text="{Binding ContrastLabel}" Style="{StaticResource Caption1}" IsVisible="{Binding HasContrastLabel}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Delete}"
+                                            TextColor="{StaticResource Danger}" VerticalOptions="Center"
+                                            SemanticProperties.Description="{loc:Translate Common_Delete}"
+                                            Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type local:MinimalPairsViewModel}}}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </Grid>
+</ContentPage>

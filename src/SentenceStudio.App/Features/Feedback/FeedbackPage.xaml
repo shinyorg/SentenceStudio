@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:md="http://shiny.net/maui/markdown"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Feedback"
+             x:Class="SentenceStudio.Features.Feedback.FeedbackPage"
+             x:DataType="local:FeedbackViewModel"
+             Title="{loc:Translate Feedback_Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12" MaximumWidthRequest="900">
+            <Label Text="{loc:Translate Feedback_HelpImprove}" Style="{StaticResource Body2}"
+                   TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+
+            <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+
+                <!-- compose -->
+                <shiny:StateViewState Name="Form">
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate Feedback_WhatKind}" Style="{StaticResource Title3}" />
+                            <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding TypeIndex, Mode=TwoWay}">
+                                <shiny:ShinyButton Text="{loc:Translate Feedback_AutoDetect}" />
+                                <shiny:ShinyButton Text="{loc:Translate Feedback_BugReport}" />
+                                <shiny:ShinyButton Text="{loc:Translate Feedback_FeatureRequest}" />
+                            </shiny:ButtonGroup>
+
+                            <Label Text="{loc:Translate Feedback_Description}" Style="{StaticResource Caption1}" Margin="0,8,0,0" />
+                            <Border Style="{StaticResource Card}" Padding="8">
+                                <Editor Text="{Binding Description, Mode=TwoWay}" Placeholder="{loc:Translate Feedback_DescribePlaceholder}" HeightRequest="160" AutoSize="Disabled" />
+                            </Border>
+
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Info}" Style="{StaticResource Icon}" FontSize="16" />
+                                <Label Grid.Column="1" Style="{StaticResource Caption1}" VerticalOptions="Center"
+                                       Text="Your feedback is saved as a document on this device. Nothing is sent anywhere: copy it or share it to pass it on." />
+                            </Grid>
+
+                            <shiny:ShinyButton Text="{loc:Translate Feedback_Preview}" LeftMotionIcon="eye" HorizontalOptions="Start"
+                                               Command="{Binding PreviewFeedbackCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </shiny:StateViewState>
+
+                <!-- preview -->
+                <shiny:StateViewState Name="Preview">
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{Binding PreviewTitle}" Style="{StaticResource Title3}" />
+                            <shiny:PillView Text="{Binding PreviewLabel}" HorizontalOptions="Start" IsVisible="{Binding HasPreviewLabel}" />
+                            <Border Style="{StaticResource Card}" Padding="12"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                                <md:MarkdownView Markdown="{Binding PreviewMarkdown}" IsScrollEnabled="False" />
+                            </Border>
+                            <HorizontalStackLayout Spacing="8">
+                                <shiny:ShinyButton Text="{loc:Translate Feedback_Edit}" Appearance="Outlined" LeftMotionIcon="edit" Command="{Binding EditCommand}" />
+                                <shiny:ShinyButton Text="{loc:Translate Common_Save}" LeftMotionIcon="save" Command="{Binding SaveCommand}" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </shiny:StateViewState>
+
+                <!-- saved -->
+                <shiny:StateViewState Name="Saved">
+                    <Border Style="{StaticResource Card}" Padding="24">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" Style="{StaticResource Icon}" FontSize="48" TextColor="{StaticResource Success}" HorizontalOptions="Center" />
+                            <Label Text="Feedback saved" Style="{StaticResource Title3}" HorizontalTextAlignment="Center" />
+                            <Label Text="{Binding PreviewTitle}" Style="{StaticResource Body2}" HorizontalTextAlignment="Center" />
+                            <Label Text="{Binding SavedPath}" Style="{StaticResource Caption2}" HorizontalTextAlignment="Center" LineBreakMode="MiddleTruncation" />
+                            <shiny:ShinyFlexLayout Wrap="Wrap" JustifyContent="Center" ColumnSpacing="8" RowSpacing="8" Margin="0,8,0,0">
+                                <shiny:ShinyButton Text="Copy" Appearance="Outlined" LeftMotionIcon="copy" Command="{Binding CopyCommand}" />
+                                <shiny:ShinyButton Text="Share" Appearance="Outlined" LeftMotionIcon="share" Command="{Binding ShareCommand}" />
+                                <shiny:ShinyButton Text="Write another" LeftMotionIcon="plus" Command="{Binding ResetFormCommand}" />
+                            </shiny:ShinyFlexLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </shiny:StateViewState>
+            </shiny:StateView>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

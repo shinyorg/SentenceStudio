@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+                        xmlns:svc="clr-namespace:SentenceStudio.Services;assembly=SentenceStudio.Core"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Import"
+                        x:Class="SentenceStudio.Features.Import.ImportContentPage"
+                        x:DataType="local:ImportContentViewModel"
+                        Title="{loc:Translate Import_Content_Title}"
+                        IsLoading="{Binding IsParsing}">
+
+
+    <shiny:StateView CurrentState="{Binding View}">
+        <shiny:StateViewState Name="Committing">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <!-- ================= results ================= -->
+        <shiny:StateViewState Name="Complete">
+            <CollectionView ItemsSource="{Binding ResultRows}" SelectionMode="None">
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="16" Padding="16,16,16,8">
+                        <HorizontalStackLayout Spacing="8">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" Style="{StaticResource Icon}" TextColor="{StaticResource Success}" />
+                            <Label Text="{loc:Translate Import_ImportComplete}" Style="{StaticResource Title3}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="12" RowSpacing="12">
+                            <Border Style="{StaticResource Card}" shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="140">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding CreatedCount}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Success}" />
+                                    <Label Text="{loc:Translate Import_Created}" Style="{StaticResource ScoreCaption}" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Style="{StaticResource Card}" shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="140">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding SkippedCount}" Style="{StaticResource ScoreValue}" />
+                                    <Label Text="{loc:Translate Import_Skipped}" Style="{StaticResource ScoreCaption}" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Style="{StaticResource Card}" shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="140">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding UpdatedCount}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Warning}" />
+                                    <Label Text="{loc:Translate Import_Updated}" Style="{StaticResource ScoreCaption}" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Style="{StaticResource Card}" shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="140">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding FailedCount}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Danger}" />
+                                    <Label Text="{loc:Translate Import_Failed}" Style="{StaticResource ScoreCaption}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </shiny:ShinyFlexLayout>
+                        <HorizontalStackLayout Spacing="8">
+                            <Button Text="{loc:Translate Import_ViewResource}" Style="{StaticResource PrimaryButton}" Command="{Binding ViewResourceCommand}" />
+                            <Button Text="{loc:Translate Import_ImportMore}" Style="{StaticResource SecondaryButton}" Command="{Binding StartNewImportCommand}" />
+                        </HorizontalStackLayout>
+                        <VerticalStackLayout Spacing="12" IsVisible="{Binding HasResultItems}">
+                            <Label Text="{loc:Translate Import_ResultDetails}" Style="{StaticResource Title3}" />
+                            <shiny:ChipGroup ItemsSource="{Binding ResultFilters}" SelectedItem="{Binding SelectedResultFilter, Mode=TwoWay}" ShowSelectionCheck="False" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:ResultRow">
+                        <VerticalStackLayout Padding="16,0">
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="12" RowSpacing="4" Padding="0,10">
+                                <shiny:ShinyFlexLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenResultItemCommand, Source={RelativeSource AncestorType={x:Type local:ImportContentViewModel}}, x:DataType=local:ImportContentViewModel}"
+                                                          CommandParameter="{Binding .}" />
+                                </shiny:ShinyFlexLayout.GestureRecognizers>
+                                <HorizontalStackLayout Spacing="4" MinimumWidthRequest="140">
+                                    <Label Text="{Binding Lemma}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Open_in_new}" Style="{StaticResource Icon}" FontSize="14" IsVisible="{Binding IsClickable}" />
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding Native}" Style="{StaticResource Body2}" shiny:ShinyFlexLayout.Grow="1"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                                <shiny:PillView Text="{Binding TypeText}" Type="{Binding TypePill}" />
+                                <shiny:PillView Text="{Binding StatusText}" Type="{Binding StatusPill}" />
+                                <Label Text="{Binding Reason}" Style="{StaticResource Caption1}" TextColor="{StaticResource Danger}" IsVisible="{Binding HasReason}" />
+                            </shiny:ShinyFlexLayout>
+                            <BoxView Style="{StaticResource Divider}" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </shiny:StateViewState>
+
+        <!-- ================= wizard ================= -->
+        <shiny:StateViewState Name="Wizard">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="16" MaximumWidthRequest="1100">
+
+                    <!-- step 1: source -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate Import_Step1_Title}" Style="{StaticResource Title3}" />
+                            <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" HorizontalOptions="Start" IsEnabled="{Binding IsSourceEditable}">
+                                <shiny:ShinyButton Text="{loc:Translate Import_PasteContentLabel}" Appearance="Outlined">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Content_paste}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                                <shiny:ShinyButton Text="{loc:Translate ResourceAdd_ChooseFile}" Appearance="Outlined">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Upload_file}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                                <shiny:ShinyButton Text="{Binding WebSourceLabel}" Appearance="Outlined">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Link}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                            </shiny:ButtonGroup>
+
+                            <HorizontalStackLayout Spacing="12" IsVisible="{Binding IsFileSource}">
+                                <shiny:ShinyButton Text="{loc:Translate ResourceAdd_ChooseFile}" Appearance="Outlined" Command="{Binding ChooseFileCommand}" IsEnabled="{Binding IsSourceEditable}">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Upload_file}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                            </HorizontalStackLayout>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsWebSource}">
+                                <shiny:TextEntry Placeholder="https://..." Keyboard="Url" Text="{Binding ArticleUrl, Mode=TwoWay}"
+                                                 CompletedCommand="{Binding FetchArticleCommand}" IsEnabled="{Binding IsSourceEditable}">
+                                    <shiny:ClearButtonTool />
+                                </shiny:TextEntry>
+                                <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate Import_Fetch}" Appearance="Filled" Command="{Binding FetchArticleCommand}" IsEnabled="{Binding IsSourceEditable}" />
+                            </Grid>
+
+                            <Label Text="{Binding SourceStatus}" Style="{StaticResource Caption1}" IsVisible="{Binding HasSourceStatus}" />
+
+                            <VerticalStackLayout>
+                                <Label Text="{loc:Translate Import_PasteContentLabel}" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource EditorFrame}">
+                                    <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="160" MaximumHeightRequest="360" AutoSize="Disabled" HeightRequest="200"
+                                            Text="{Binding RawText, Mode=TwoWay}" Placeholder="{loc:Translate Import_PastePlaceholder}"
+                                            IsReadOnly="{Binding IsSourceLocked}" />
+                                </Border>
+                                <Label Text="{loc:Translate Import_PasteHint}" Style="{StaticResource Caption2}" Margin="0,4,0,0" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- step 2: format hints -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate Import_Step2_Title}" Style="{StaticResource Title3}" />
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="End" ColumnSpacing="16" RowSpacing="12">
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="220">
+                                    <Label Text="{loc:Translate Import_ContentTypeLabel}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding ContentTypes}" SelectedItem="{Binding SelectedContentType, Mode=TwoWay}" IsEnabled="{Binding IsSourceEditable}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="220">
+                                    <Label Text="{loc:Translate Import_DelimiterLabel}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Delimiters}" SelectedItem="{Binding SelectedDelimiter, Mode=TwoWay}" IsEnabled="{Binding IsSourceEditable}" />
+                                </VerticalStackLayout>
+                                <HorizontalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="220" Spacing="4">
+                                    <CheckBox IsChecked="{Binding HasHeaderRow, Mode=TwoWay}" IsEnabled="{Binding IsSourceEditable}" />
+                                    <Label Text="{loc:Translate Import_HasHeaderRow}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </shiny:ShinyFlexLayout>
+                            <shiny:ShinyButton Text="{loc:Translate Import_PreviewButton}" Appearance="Filled" HorizontalOptions="End" Command="{Binding ParseContentCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- auto-detect: high confidence -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowAutoHigh}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}" Style="{StaticResource Icon}" />
+                            <Label Grid.Column="1" Text="{Binding AutoDetectText}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                            <Button Grid.Column="2" Text="{loc:Translate Import_AutoDetectChange}" Style="{StaticResource SecondaryButton}" Padding="12,4" Command="{Binding OpenTypeChooserCommand}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- auto-detect: medium confidence -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowAutoMedium}" Stroke="{StaticResource Warning}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{loc:Translate Import_AutoDetectNotSure}" Style="{StaticResource Body2Strong}" />
+                            <Label Text="{Binding AutoDetectText}" Style="{StaticResource Body2}" />
+                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding AutoDetectNeedsConfirm}">
+                                <Button Text="{Binding AutoDetectConfirmText}" Style="{StaticResource PrimaryButton}" Padding="12,6" Command="{Binding ConfirmAutoDetectCommand}" />
+                                <Button Text="{loc:Translate Import_AutoDetectPickDifferent}" Style="{StaticResource SecondaryButton}" Padding="12,6" Command="{Binding OpenTypeChooserCommand}" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding AutoDetectConfirmedText}" Style="{StaticResource Caption1}" TextColor="{StaticResource Success}" IsVisible="{Binding AutoDetectConfirmed}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- auto-detect: low confidence / type chooser -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowAutoLow}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{loc:Translate Import_AutoDetectFailed}" Style="{StaticResource Body2Strong}" />
+                            <Label Text="{Binding AutoDetectLowHint}" Style="{StaticResource Caption1}" />
+                            <Label Text="{loc:Translate Import_AutoDetectSelectType}" Style="{StaticResource Body2}" />
+                            <shiny:ChipGroup ItemsSource="{Binding ChoosableTypes}" SelectionMode="None" ChipTappedCommand="{Binding OverrideContentTypeCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowTypeChooser}" Stroke="{StaticResource Warning}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{loc:Translate Import_SelectContentType}" Style="{StaticResource Body2Strong}" />
+                            <shiny:ChipGroup ItemsSource="{Binding ChoosableTypes}" SelectionMode="None" ChipTappedCommand="{Binding OverrideContentTypeCommand}" />
+                            <Button Text="{loc:Translate Common_Cancel}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" Padding="12,4" Command="{Binding CloseTypeChooserCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- harvest -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HarvestStepReady}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{loc:Translate Import_HarvestTitle}" Style="{StaticResource Title3}" />
+                            <Label Text="{loc:Translate Import_HarvestDescription}" Style="{StaticResource Body2}" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+                                <CheckBox IsChecked="{Binding HarvestTranscript, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_HarvestTranscriptLabel}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_HarvestTranscriptHint}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <CheckBox Grid.Row="1" IsChecked="{Binding HarvestSentences, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Row="1" Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_HarvestSentencesLabel}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_HarvestSentencesHint}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <CheckBox Grid.Row="2" IsChecked="{Binding HarvestPhrases, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Row="2" Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_HarvestPhrasesLabel}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_HarvestPhrasesHint}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <CheckBox Grid.Row="3" IsChecked="{Binding HarvestWords, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Row="3" Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_HarvestWordsLabel}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_HarvestWordsHint}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Label Text="{loc:Translate Import_HarvestValidationError}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" IsVisible="{Binding ShowHarvestValidationError}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- preview -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasPreview}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate Import_Step3_Title}" Style="{StaticResource Title3}" />
+                            <Label Style="{StaticResource Caption1}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{loc:Translate Import_DetectedFormat}" />
+                                        <Span Text=": " />
+                                        <Span Text="{Binding DetectedFormat}" FontAttributes="Bold" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                            <Border Style="{StaticResource Card}" Padding="10" Stroke="{StaticResource Warning}" IsVisible="{Binding HasWarnings}">
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Warnings}" Spacing="4">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Label Text="{Binding .}" Style="{StaticResource Caption1}" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <!-- header -->
+                            <Grid ColumnDefinitions="40,40,*,*,Auto" ColumnSpacing="8">
+                                <CheckBox IsChecked="{Binding SelectAllRows, Mode=TwoWay}" />
+                                <Label Grid.Column="1" Text="#" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                                <Label Grid.Column="2" Text="{loc:Translate Import_TargetLanguageTerm}" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                                <Label Grid.Column="3" Text="{loc:Translate Import_NativeLanguageTerm}" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                                <Label Grid.Column="4" Text="{loc:Translate Import_Status}" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                            </Grid>
+                            <BoxView Style="{StaticResource Divider}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}" Spacing="6">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:PreviewRow">
+                                        <Grid ColumnDefinitions="40,40,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsSelectable}" VerticalOptions="Start" />
+                                            <Label Grid.Column="1" Text="{Binding RowNumber}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                            <Entry Grid.Column="2" Text="{Binding TargetLanguageTerm, Mode=TwoWay}" FontSize="14" />
+                                            <VerticalStackLayout Grid.Column="3">
+                                                <Entry Text="{Binding NativeLanguageTerm, Mode=TwoWay}" FontSize="14" />
+                                                <shiny:PillView Text="{Binding AiBadge}" Type="Info" HorizontalOptions="Start" IsVisible="{Binding IsAiTranslated}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="4" Spacing="4" VerticalOptions="Center">
+                                                <shiny:PillView Text="{Binding StatusText}" Type="{Binding StatusType}" />
+                                                <shiny:PillView Text="{Binding DuplicateBadge}" Type="Caution" IsVisible="{Binding IsDuplicate}" />
+                                            </VerticalStackLayout>
+                                            <Label Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Text="{Binding Error}" Style="{StaticResource Caption2}" IsVisible="{Binding HasError}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Label Text="{Binding SelectedCountText}" Style="{StaticResource Caption1}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- step 5: target -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasPreview}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate Import_Step5_Title}" Style="{StaticResource Title3}" />
+                            <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding TargetModeIndex, Mode=TwoWay}" HorizontalOptions="Start">
+                                <shiny:ShinyButton Text="{loc:Translate Import_CreateNewResource}" Appearance="Outlined" />
+                                <shiny:ShinyButton Text="{loc:Translate Import_AddToExistingResource}" Appearance="Outlined" />
+                            </shiny:ButtonGroup>
+
+                            <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="16" RowSpacing="12" IsVisible="{Binding IsNewTarget}">
+                                <shiny:TextEntry shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="300" Variant="Floating"
+                                                 Placeholder="{loc:Translate Import_ResourceTitleLabel}" Text="{Binding NewResourceTitle, Mode=TwoWay}"
+                                                 HasError="{Binding ShowTitleValidationError}" HintText="{loc:Translate Import_NewResourceTitleRequired}" />
+                                <shiny:TextEntry shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="300" Variant="Floating"
+                                                 Placeholder="{loc:Translate Import_ResourceDescriptionLabel}" Text="{Binding NewResourceDescription, Mode=TwoWay}" />
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="300">
+                                    <Label Text="{loc:Translate Import_TargetLanguageLabel}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Languages}" SelectedItem="{Binding TargetLanguage, Mode=TwoWay}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="300">
+                                    <Label Text="{loc:Translate Import_NativeLanguageLabel}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Languages}" SelectedItem="{Binding NativeLanguage, Mode=TwoWay}" />
+                                </VerticalStackLayout>
+                            </shiny:ShinyFlexLayout>
+
+                            <VerticalStackLayout IsVisible="{Binding IsExistingTarget}">
+                                <Label Text="{loc:Translate Import_SelectExistingResourceLabel}" Style="{StaticResource FieldLabel}" />
+                                <Picker ItemsSource="{Binding AvailableResources}" SelectedItem="{Binding SelectedResource, Mode=TwoWay}"
+                                        Title="{loc:Translate Import_SelectResourcePlaceholder}"
+                                        ItemDisplayBinding="{Binding Title, x:DataType=models:LearningResource}" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- step 6: duplicates -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasPreview}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{loc:Translate Import_Step6_Title}" Style="{StaticResource Title3}" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                                <RadioButton GroupName="dedup" IsChecked="{Binding DedupSkip, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_DedupMode_Skip}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_DedupMode_Skip_Help}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <RadioButton Grid.Row="1" GroupName="dedup" IsChecked="{Binding DedupUpdate, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Row="1" Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_DedupMode_Update}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_DedupMode_Update_Help}" Style="{StaticResource Caption1}" TextColor="{StaticResource Warning}" />
+                                </VerticalStackLayout>
+                                <RadioButton Grid.Row="2" GroupName="dedup" IsChecked="{Binding DedupImportAll, Mode=TwoWay}" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Row="2" Grid.Column="1">
+                                    <Label Text="{loc:Translate Import_DedupMode_ImportAll}" Style="{StaticResource Body2Strong}" />
+                                    <Label Text="{loc:Translate Import_DedupMode_ImportAll_Help}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <shiny:ShinyButton Text="{loc:Translate Import_CommitButton}" Appearance="Filled" Command="{Binding CommitImportCommand}" IsVisible="{Binding HasPreview}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</shiny:ShinyContentPage>

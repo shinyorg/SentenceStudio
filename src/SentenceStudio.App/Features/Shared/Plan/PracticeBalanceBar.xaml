@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The original Shared/PracticeBalanceBar: minutes of input practice against minutes of output practice.
+    Each row carries four channels (icon, label, number and a bordered fill), so it reads without telling the
+    two colours apart.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Shared.Plan"
+             x:Class="SentenceStudio.Features.Shared.Plan.PracticeBalanceBar"
+             x:Name="This">
+
+    <VerticalStackLayout BindingContext="{x:Reference This}" x:DataType="local:PracticeBalanceBar" Spacing="6">
+        <HorizontalStackLayout Spacing="6" IsVisible="{Binding ShowHeading}">
+            <Label Text="{x:Static fonts:MaterialSymbolsFont.Bar_chart}" Style="{StaticResource Icon}" FontSize="20" />
+            <Label Text="{loc:Translate Coach_PracticeBalance}" Style="{StaticResource Title3}" />
+        </HorizontalStackLayout>
+
+        <Label Text="{Binding WindowLabel}" Style="{StaticResource Caption1}" IsVisible="{Binding HasWindowLabel}" />
+
+        <Grid ColumnDefinitions="100,*,70" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                <Label Text="{x:Static fonts:MaterialSymbolsFont.Download}" Style="{StaticResource Icon}" FontSize="15" />
+                <Label Text="{loc:Translate Coach_PracticeInput}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Border Grid.Column="1" StrokeShape="RoundRectangle 999" StrokeThickness="1" Padding="0"
+                    Stroke="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}"
+                    VerticalOptions="Center"
+                    SemanticProperties.Description="{Binding InputAccessibleLabel}">
+                <shiny:ProgressBar Value="{Binding InputPercent}" TrackHeight="10" CornerRadius="5"
+                                   TrackColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}"
+                                   BarColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+            </Border>
+            <Label Grid.Column="2" Text="{Binding InputText}" Style="{StaticResource Caption1}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+            <HorizontalStackLayout Grid.Row="1" Spacing="4" VerticalOptions="Center">
+                <Label Text="{x:Static fonts:MaterialSymbolsFont.Upload}" Style="{StaticResource Icon}" FontSize="15" />
+                <Label Text="{loc:Translate Coach_PracticeOutput}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Border Grid.Row="1" Grid.Column="1" StrokeShape="RoundRectangle 999" StrokeThickness="1" Padding="0"
+                    Stroke="{AppThemeBinding Light={StaticResource Border}, Dark={StaticResource BorderDark}}"
+                    VerticalOptions="Center"
+                    SemanticProperties.Description="{Binding OutputAccessibleLabel}">
+                <shiny:ProgressBar Value="{Binding OutputPercent}" TrackHeight="10" CornerRadius="5"
+                                   TrackColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}"
+                                   BarColor="{StaticResource Warning}" />
+            </Border>
+            <Label Grid.Row="1" Grid.Column="2" Text="{Binding OutputText}" Style="{StaticResource Caption1}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+        </Grid>
+    </VerticalStackLayout>
+</ContentView>

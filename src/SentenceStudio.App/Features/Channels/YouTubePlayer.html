@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--
+    The official YouTube player (IFrame Player API) for VideoWatching. The page replaces __VIDEO_ID__ and drives the
+    player from C# through the ss* functions below; every function returns a string so each host returns the same text.
+-->
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+        #player { position: absolute; inset: 0; width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+    <div id="player"></div>
+    <script>
+        window.ss = { ready: false, error: '', player: null };
+
+        function onYouTubeIframeAPIReady() {
+            ss.player = new YT.Player('player', {
+                width: '100%',
+                height: '100%',
+                videoId: '__VIDEO_ID__',
+                playerVars: { enablejsapi: 1, playsinline: 1, rel: 0, cc_load_policy: 0, iv_load_policy: 3 },
+                events: {
+                    onReady: function () { ss.ready = true; },
+                    onError: function (e) { ss.error = String(e.data); }
+                }
+            });
+        }
+
+        // "time|state|rate" once ready (state: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued),
+        // "error:<code>" when the player failed, "loading" before that
+        function ssState() {
+            if (ss.error) return 'error:' + ss.error;
+            if (!ss.ready || !ss.player || !ss.player.getCurrentTime) return 'loading';
+            var p = ss.player;
+            return p.getCurrentTime().toFixed(2) + '|' + p.getPlayerState() + '|' + p.getPlaybackRate();
+        }
+        function ssPlay() { if (ss.ready) ss.player.playVideo(); return 'ok'; }
+        function ssPause() { if (ss.ready) ss.player.pauseVideo(); return 'ok'; }
+        function ssSeek(seconds) { if (ss.ready) ss.player.seekTo(seconds, true); return 'ok'; }
+        function ssRate(rate) { if (ss.ready) ss.player.setPlaybackRate(rate); return 'ok'; }
+        function ssMute(muted) { if (ss.ready) { if (muted) ss.player.mute(); else ss.player.unMute(); } return 'ok'; }
+    </script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

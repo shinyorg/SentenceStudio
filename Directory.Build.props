@@ -1,0 +1,25 @@
+<Project>
+    <!--
+        Sentence Studio on the Skia-drawn MAUI backend (Platform.Maui.Skia) with Shiny libraries throughout.
+        The drawn layers (Platform.Maui.Drawn.Skia, Shiny.Maui.Controls.Drawn) are not on NuGet yet, so the app references the
+        mauiplatforms repository's projects directly. Point MauiPlatformsRoot at your clone.
+    -->
+    <PropertyGroup>
+        <MauiPlatformsRoot Condition="'$(MauiPlatformsRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'shinyorg', 'mauiplatforms'))</MauiPlatformsRoot>
+        <MauiPlatformsSrc>$(MauiPlatformsRoot)src/</MauiPlatformsSrc>
+
+        <BaseTargetFramework>net11.0</BaseTargetFramework>
+        <WebTargetFramework>$(BaseTargetFramework)-browser</WebTargetFramework>
+        <SentenceStudioFontsDir>$(MSBuildThisFileDirectory)src/SentenceStudio.App/Resources/Fonts/</SentenceStudioFontsDir>
+
+        <!-- NuGet versions: Directory.Packages.props (Central Package Management). -->
+
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <LangVersion>latest</LangVersion>
+        <IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <!-- The app is drawn by Skia on every head. -->
+        <DefineConstants>$(DefineConstants);SKIA;DRAWN</DefineConstants>
+    </PropertyGroup>
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+    <PropertyGroup>
+        <TargetFramework>$(WebTargetFramework)</TargetFramework>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <UseSystemResourceKeys>false</UseSystemResourceKeys>
+        <!-- Content-hashed framework script names through index.html's import map. -->
+        <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+        <!-- full ICU so Korean (and every other) date formats work whatever the browser language -->
+        <WasmIncludeFullIcuData>true</WasmIncludeFullIcuData>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The browser's IndexedDB is the document store. -->
+        <PackageReference Include="Shiny.DocumentDb.IndexedDb" />
+        <PackageReference Include="Shiny.Speech" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.Web/Platform.Maui.Skia.Web.csproj" />
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Essentials.Web/Platform.Maui.Essentials.Web.csproj" />
+    </ItemGroup>
+
+    <!-- Package consumers get this from the package's build/ folder; a project reference must import it. -->
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.Web/buildTransitive/Platform.Maui.Skia.Web.targets" />
+
+</Project>

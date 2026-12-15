@@ -1,0 +1,70 @@
+<Project>
+    <!--
+        Central Package Management: every NuGet version the solution uses lives here, and a PackageReference in a
+        project carries no Version. Families that release together share a property.
+        The mauiplatforms projects referenced from the app (Platform.Maui.*, Shiny.Maui.Controls.Drawn) manage their own
+        packages; NuGet resolves the highest version of anything both sides use.
+    -->
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+        <MauiVersion>11.0.10</MauiVersion>
+        <!-- 3.1.6 or later: Shiny.Maui.Controls.Desktop (tray, global hot keys) needs the matching core; 3.1.6 has the
+             DataGrid column/selection fixes and MediaPickerButton.CancelActionText. -->
+        <ShinyControlsVersion>3.1.6</ShinyControlsVersion>
+        <ShinyShellVersion>8.0.1</ShinyShellVersion>
+        <ShinyDocumentDbVersion>15.1.0</ShinyDocumentDbVersion>
+        <ShinySpeechVersion>4.1.0-beta.2</ShinySpeechVersion>
+        <ShinyAiConversationVersion>4.1.0-beta.2</ShinyAiConversationVersion>
+    </PropertyGroup>
+
+    <ItemGroup Label="MAUI">
+        <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+        <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    </ItemGroup>
+
+    <ItemGroup Label="Shiny UI">
+        <PackageVersion Include="Shiny.Maui.Controls" Version="$(ShinyControlsVersion)" />
+        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="$(ShinyControlsVersion)" />
+        <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="$(ShinyControlsVersion)" />
+        <PackageVersion Include="Shiny.Maui.Shell" Version="$(ShinyShellVersion)" />
+        <PackageVersion Include="Shiny.Maui.Shell.ShinyDialogs" Version="$(ShinyShellVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Label="Shiny infrastructure">
+        <PackageVersion Include="Shiny.Extensions.DependencyInjection" Version="6.0.3" />
+        <PackageVersion Include="Shiny.Extensions.Localization.Generator" Version="2.1.2" />
+        <PackageVersion Include="Shiny.DocumentDb" Version="$(ShinyDocumentDbVersion)" />
+        <PackageVersion Include="Shiny.DocumentDb.Sqlite" Version="$(ShinyDocumentDbVersion)" />
+        <PackageVersion Include="Shiny.DocumentDb.IndexedDb" Version="$(ShinyDocumentDbVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Label="Shiny speech and AI">
+        <PackageVersion Include="Shiny.Speech" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.Cloud" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.Azure" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.ElevenLabs" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.OpenAI" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.Typecast" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Speech.Whisper" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.Audio.Linux" Version="$(ShinySpeechVersion)" />
+        <PackageVersion Include="Shiny.AiConversation" Version="$(ShinyAiConversationVersion)" />
+        <PackageVersion Include="Shiny.AiConversation.Maui" Version="$(ShinyAiConversationVersion)" />
+        <PackageVersion Include="Shiny.AiConversation.Voice" Version="$(ShinyAiConversationVersion)" />
+        <PackageVersion Include="Shiny.AiConversation.Stores.SqliteDocDb" Version="$(ShinyAiConversationVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Label="Microsoft.Extensions">
+        <PackageVersion Include="Microsoft.Extensions.AI" Version="10.8.3" />
+        <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.8.1" />
+        <PackageVersion Include="Microsoft.Extensions.Localization" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.5" />
+    </ItemGroup>
+
+    <ItemGroup Label="Media and content">
+        <PackageVersion Include="YoutubeExplode" Version="6.6.3" />
+        <PackageVersion Include="NAudio.Core" Version="2.2.1" />
+        <PackageVersion Include="NLayer.NAudioSupport" Version="1.4.0" />
+        <PackageVersion Include="Scriban" Version="7.6.1" />
+    </ItemGroup>
+</Project>

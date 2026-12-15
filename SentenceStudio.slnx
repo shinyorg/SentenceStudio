@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SentenceStudio.Core/SentenceStudio.Core.csproj" />
+    <Project Path="src/SentenceStudio.App/SentenceStudio.App.csproj" />
+  </Folder>
+  <Folder Name="/heads/">
+    <Project Path="heads/SentenceStudio.MacOS/SentenceStudio.MacOS.csproj" />
+    <Project Path="heads/SentenceStudio.iOS/SentenceStudio.iOS.csproj" />
+    <Project Path="heads/SentenceStudio.Android/SentenceStudio.Android.csproj" />
+    <Project Path="heads/SentenceStudio.Web/SentenceStudio.Web.csproj" />
+    <Project Path="heads/SentenceStudio.Linux/SentenceStudio.Linux.csproj" />
+    <Project Path="heads/SentenceStudio.Windows/SentenceStudio.Windows.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Diary"
+             x:Class="SentenceStudio.Features.Diary.DiaryPage"
+             x:DataType="local:DiaryViewModel"
+             Title="{loc:Translate Activity_Diary}">
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <CollectionView ItemsSource="{Binding PastEntries}" SelectionMode="None" MaximumWidthRequest="900">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.Header>
+                    <VerticalStackLayout Padding="16,16,16,8" Spacing="16">
+                        <!-- today -->
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenTodayCommand}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                <Label Style="{StaticResource Icon}" FontSize="32"
+                                       Text="{x:Static fonts:MaterialSymbolsFont.Edit_square}"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding TodayTitle}" Style="{StaticResource Body1Strong}" />
+                                    <Label Text="{Binding TodayHint}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="2" Style="{StaticResource Icon}"
+                                       Text="{x:Static fonts:MaterialSymbolsFont.Chevron_right}"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            </Grid>
+                        </Border>
+
+                        <Label Text="{loc:Translate Diary_PastEntries}" Style="{StaticResource Title2}" IsVisible="{Binding HasPastEntries}" />
+
+                        <VerticalStackLayout IsVisible="{Binding ShowEmpty}" Spacing="8" Padding="0,24">
+                            <Label Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                                   Text="{x:Static fonts:MaterialSymbolsFont.Article}"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            <Label Text="{loc:Translate Diary_EmptyState}" Style="{StaticResource Body2}" HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:DiaryListItem">
+                        <Border Style="{StaticResource Card}" Margin="16,0">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenEntryCommand, Source={RelativeSource AncestorType={x:Type local:DiaryViewModel}}, x:DataType=local:DiaryViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Date}" Style="{StaticResource Body1Strong}" />
+                                    <Label Text="{Binding Snippet}" Style="{StaticResource Caption1}" MaxLines="1" LineBreakMode="TailTruncation" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="4" HorizontalOptions="End">
+                                    <shiny:PillView Text="{Binding WordCount}" />
+                                    <Label Style="{StaticResource Icon}" FontSize="18" HorizontalOptions="End"
+                                           IsVisible="{Binding HasFeedback}"
+                                           Text="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="16" Color="Transparent" />
+                </CollectionView.Footer>
+            </CollectionView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

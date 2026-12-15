@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Vocab"
+             x:Class="SentenceStudio.Features.Activities.Vocab.FlashcardPage"
+             x:DataType="local:FlashcardViewModel"
+             Title="Flashcard Preview">
+
+    <!-- Space flips; the arrows swipe the card like the gesture (left: still learning, right: known) -->
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding FlipCommand}" Description="{loc:Translate Shortcuts_FlipCard}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding SwipeCommand}" Description="{loc:Translate Common_Incorrect}" Category="{loc:Translate Shortcuts_CategoryActivity}">
+            <shiny:KeyboardShortcut.CommandParameter><x:Boolean>False</x:Boolean></shiny:KeyboardShortcut.CommandParameter>
+        </shiny:KeyboardShortcut>
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding SwipeCommand}" Description="{loc:Translate Common_Correct}" Category="{loc:Translate Shortcuts_CategoryActivity}">
+            <shiny:KeyboardShortcut.CommandParameter><x:Boolean>True</x:Boolean></shiny:KeyboardShortcut.CommandParameter>
+        </shiny:KeyboardShortcut>
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <Grid>
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" VerticalOptions="Center" />
+
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="560">
+
+                <!-- nothing to show -->
+                <VerticalStackLayout IsVisible="{Binding HasLoadError}" Spacing="16" Margin="0,60,0,0">
+                    <Label Style="{StaticResource Body1}" Text="{Binding LoadError}" HorizontalTextAlignment="Center" Opacity="0.75" />
+                    <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_GoBack}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <!-- summary -->
+                <VerticalStackLayout IsVisible="{Binding ShowSummary}" Spacing="16" Margin="0,24,0,0">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Fact_check}" FontSize="26" />
+                        <Label Style="{StaticResource Title1}" Text="Flashcard summary" />
+                    </HorizontalStackLayout>
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <VerticalStackLayout Spacing="12">
+                            <Grid ColumnDefinitions="*,*,*">
+                                <VerticalStackLayout>
+                                    <Label Style="{StaticResource ScoreValue}" Text="{Binding CorrectCount}" TextColor="{StaticResource Success}" />
+                                    <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate Common_Correct}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Style="{StaticResource ScoreValue}" Text="{Binding IncorrectCount}" TextColor="{StaticResource Danger}" />
+                                    <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate Common_Incorrect}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="2">
+                                    <Label Style="{StaticResource ScoreValue}" Text="{Binding TotalCount}" />
+                                    <Label Style="{StaticResource ScoreCaption}" Text="Total" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <BoxView Style="{StaticResource Divider}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Results}" Spacing="6">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:FlashcardResult">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="20" TextColor="{StaticResource Danger}">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding WasCorrect}" Value="True">
+                                                        <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            <Label Style="{StaticResource Body1Strong}" Text="{Binding Word.TargetTerm}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" VerticalOptions="Center" />
+                                            <Label Style="{StaticResource Body1}" Text="→" Opacity="0.6" VerticalOptions="Center" />
+                                            <Label Style="{StaticResource Body1}" Text="{Binding Word.NativeTerm}" VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Done}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <!-- the card -->
+                <VerticalStackLayout IsVisible="{Binding ShowCard}" Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Style="{StaticResource Body2}" Text="{Binding CardCounter}" Opacity="0.75" VerticalOptions="Center" />
+                        <HorizontalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Style="{StaticResource Body2}" Text="{Binding CorrectText}" TextColor="{StaticResource Success}" />
+                            <Label Style="{StaticResource Body2}" Text="·" Opacity="0.6" />
+                            <Label Style="{StaticResource Body2}" Text="{Binding IncorrectText}" TextColor="{StaticResource Danger}" />
+                        </HorizontalStackLayout>
+                    </Grid>
+
+                    <Border Style="{StaticResource Card}" MinimumHeightRequest="280" Padding="24"
+                            TranslationX="{Binding DragOffsetX}" Rotation="{Binding CardRotation}" AutomationId="flashcard-card">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding FlipCommand}" />
+                            <PanGestureRecognizer PanUpdated="OnCardPanned" />
+                        </Border.GestureRecognizers>
+                        <Label Style="{StaticResource VocabPrompt}" Text="{Binding CardText}" VerticalOptions="Center" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Incorrect}" Command="{Binding SwipeCommand}" IsEnabled="{Binding CanSwipe}"
+                                TextColor="{StaticResource Danger}" BorderColor="{StaticResource Danger}">
+                            <Button.CommandParameter><x:Boolean>False</x:Boolean></Button.CommandParameter>
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Correct}" Command="{Binding SwipeCommand}" IsEnabled="{Binding CanSwipe}"
+                                TextColor="{StaticResource Success}" BorderColor="{StaticResource Success}">
+                            <Button.CommandParameter><x:Boolean>True</x:Boolean></Button.CommandParameter>
+                        </Button>
+                    </Grid>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

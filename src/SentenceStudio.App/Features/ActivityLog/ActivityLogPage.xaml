@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:plan="clr-namespace:SentenceStudio.Features.Shared.Plan"
+             xmlns:local="clr-namespace:SentenceStudio.Features.ActivityLog"
+             x:Class="SentenceStudio.Features.ActivityLog.ActivityLogPage"
+             x:DataType="local:ActivityLogViewModel"
+             Title="{loc:Translate ActivityLog_Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Refresh}" Command="{Binding RefreshCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Refresh}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*" Padding="16,16,16,0" RowSpacing="12" MaximumWidthRequest="1000">
+        <!-- filter (the original's secondary menu) and legend -->
+        <shiny:ShinyFlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center" ColumnSpacing="12" RowSpacing="8">
+            <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding FilterIndex, Mode=TwoWay}">
+                <shiny:ShinyButton Text="{loc:Translate ActivityLog_AllActivities}" />
+                <shiny:ShinyButton Text="{loc:Translate ActivityLog_InputOnly}" />
+                <shiny:ShinyButton Text="{loc:Translate ActivityLog_OutputOnly}" />
+            </shiny:ButtonGroup>
+            <HorizontalStackLayout Spacing="16">
+                <HorizontalStackLayout Spacing="6">
+                    <Ellipse WidthRequest="12" HeightRequest="12" VerticalOptions="Center"
+                             Fill="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    <Label Text="{loc:Translate ActivityLog_Input}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="6">
+                    <Ellipse WidthRequest="12" HeightRequest="12" VerticalOptions="Center" Fill="{StaticResource Warning}" />
+                    <Label Text="{loc:Translate ActivityLog_Output}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </HorizontalStackLayout>
+        </shiny:ShinyFlexLayout>
+
+        <shiny:StateView Grid.Row="1" CurrentState="{Binding State}">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout Spacing="12">
+                    <shiny:SkeletonView HeightRequest="96" CornerRadius="12" />
+                    <shiny:SkeletonView HeightRequest="96" CornerRadius="12" />
+                    <shiny:SkeletonView HeightRequest="96" CornerRadius="12" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout Spacing="12" VerticalOptions="Center" HorizontalOptions="Center" Padding="16,40">
+                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Event_busy}" Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                    <Label Text="{loc:Translate ActivityLog_EmptyState}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <CollectionView ItemsSource="{Binding Weeks}" SelectionMode="None">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="local:ActivityWeekModel">
+                            <Border Style="{StaticResource Card}" Padding="12">
+                                <VerticalStackLayout Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding RangeText}" Style="{StaticResource Body1Strong}" />
+                                        <Label Grid.Column="1" Text="{Binding MinutesText}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                    </Grid>
+
+                                    <!-- seven days -->
+                                    <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="4" BindableLayout.ItemsSource="{Binding Days}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="local:ActivityDayModel">
+                                                <VerticalStackLayout Spacing="4" Grid.Column="{Binding Column}">
+                                                    <Label Text="{Binding DayName}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                                    <Grid HeightRequest="30">
+                                                        <Border WidthRequest="{Binding DotSize}" HeightRequest="{Binding DotSize}"
+                                                                HorizontalOptions="Center" VerticalOptions="Center"
+                                                                StrokeShape="Ellipse" Stroke="{Binding RingColor}" StrokeThickness="{Binding RingThickness}"
+                                                                Padding="0" IsVisible="{Binding HasActivity}">
+                                                            <Border.GestureRecognizers>
+                                                                <TapGestureRecognizer Command="{Binding ToggleCommand}" />
+                                                            </Border.GestureRecognizers>
+                                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="0">
+                                                                <BoxView Color="{Binding LeftColor}" />
+                                                                <BoxView Grid.Column="1" Color="{Binding RightColor}" />
+                                                            </Grid>
+                                                        </Border>
+                                                        <Label Text="Rest" Style="{StaticResource Caption1}" Opacity="0.4" HorizontalTextAlignment="Center" VerticalOptions="Center"
+                                                               IsVisible="{Binding ShowRest}" />
+                                                    </Grid>
+                                                </VerticalStackLayout>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </Grid>
+
+                                    <plan:PlanSummaryCard Day="{Binding SelectedLogDay}" IsVisible="{Binding HasSelectedDay}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                    <CollectionView.Footer>
+                        <VerticalStackLayout Padding="0,12,0,24">
+                            <shiny:ShinyButton Text="Load More" BusyText="Loading..." Appearance="Outlined" HorizontalOptions="Center"
+                                               IsVisible="{Binding HasMore}" Command="{Binding LoadMoreCommand}" />
+                        </VerticalStackLayout>
+                    </CollectionView.Footer>
+                </CollectionView>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </Grid>
+</ContentPage>

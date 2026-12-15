@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:svc="clr-namespace:SentenceStudio.Services;assembly=SentenceStudio.Core"
+                        xmlns:res="clr-namespace:SentenceStudio.Features.Shared.Resources"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Channels"
+                        x:Class="SentenceStudio.Features.Channels.MediaImportPage"
+                        x:DataType="local:MediaImportViewModel"
+                        Title="{loc:Translate Import_YouTubeImport}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Import_AddChannel}" Command="{Binding AddChannelCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Add}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <ToolbarItem Text="{loc:Translate Import_Refresh}" Command="{Binding RefreshCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Refresh}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12" Padding="16">
+        <res:SharedIngestIndicatorView />
+
+        <shiny:ButtonGroup Grid.Row="1" SelectionMode="Single" SelectedIndex="{Binding TabIndex, Mode=TwoWay}" HorizontalOptions="Fill">
+            <shiny:ShinyButton Text="{loc:Translate Import_MyChannels}" Appearance="Outlined">
+                <shiny:ShinyButton.LeftIcon>
+                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Subscriptions}" />
+                </shiny:ShinyButton.LeftIcon>
+            </shiny:ShinyButton>
+            <shiny:ShinyButton Text="{loc:Translate Import_SingleVideo}" Appearance="Outlined">
+                <shiny:ShinyButton.LeftIcon>
+                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Link}" />
+                </shiny:ShinyButton.LeftIcon>
+            </shiny:ShinyButton>
+            <shiny:ShinyButton Text="{loc:Translate Import_History}" Appearance="Outlined">
+                <shiny:ShinyButton.LeftIcon>
+                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.History}" />
+                </shiny:ShinyButton.LeftIcon>
+            </shiny:ShinyButton>
+        </shiny:ButtonGroup>
+
+        <shiny:ProgressLine Grid.Row="2" IsVisible="{Binding IsPolling}" IsIndeterminate="True" />
+
+        <shiny:StateView Grid.Row="3" CurrentState="{Binding CurrentTab}">
+            <!-- ============ my channels ============ -->
+            <shiny:StateViewState Name="Channels">
+                <shiny:StateView CurrentState="{Binding ChannelsState}">
+                    <shiny:StateViewState Name="Loading">
+                        <shiny:SkeletonView IsBusy="True" ItemCount="4" ItemHeight="64" ItemSpacing="12">
+                            <BoxView HeightRequest="0" />
+                        </shiny:SkeletonView>
+                    </shiny:StateViewState>
+                    <shiny:StateViewState Name="Empty">
+                        <VerticalStackLayout Spacing="16" VerticalOptions="Center" HorizontalOptions="Center" Padding="24">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Smart_display}" Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            <Label Text="{loc:Translate Import_NoChannelsYet}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                            <Button Text="{loc:Translate Import_AddFirstChannel}" Style="{StaticResource PrimaryButton}" Command="{Binding AddChannelCommand}" HorizontalOptions="Center" />
+                        </VerticalStackLayout>
+                    </shiny:StateViewState>
+                    <shiny:StateViewState Name="Content">
+                        <CollectionView ItemsSource="{Binding Channels}" SelectionMode="None">
+                            <CollectionView.ItemsLayout>
+                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                            </CollectionView.ItemsLayout>
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="local:ChannelRow">
+                                    <Border Style="{StaticResource Card}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding EditChannelCommand, Source={RelativeSource AncestorType={x:Type local:MediaImportViewModel}}, x:DataType=local:MediaImportViewModel}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Smart_display}" Style="{StaticResource Icon}" FontSize="28" TextColor="{StaticResource Danger}" />
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                <Label Text="{Binding Name}" Style="{StaticResource Body1Strong}" LineBreakMode="TailTruncation" />
+                                                <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="8">
+                                                    <Label Text="{Binding Subtitle}" Style="{StaticResource Caption1}" />
+                                                    <Label Text="{Binding LastChecked}" Style="{StaticResource Caption1}" />
+                                                </shiny:ShinyFlexLayout>
+                                            </VerticalStackLayout>
+                                            <Switch Grid.Column="2" IsToggled="{Binding IsActive, Mode=TwoWay}" VerticalOptions="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </shiny:StateViewState>
+                </shiny:StateView>
+            </shiny:StateViewState>
+
+            <!-- ============ single video ============ -->
+            <shiny:StateViewState Name="SingleVideo">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="16" MaximumWidthRequest="1000">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{loc:Translate Import_YouTubeURL}" Style="{StaticResource FieldLabel}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <shiny:TextEntry Placeholder="https://www.youtube.com/watch?v=..." Keyboard="Url" Text="{Binding VideoUrl, Mode=TwoWay}"
+                                                     CompletedCommand="{Binding FetchTranscriptsCommand}">
+                                        <shiny:ClearButtonTool />
+                                    </shiny:TextEntry>
+                                    <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate Import_Fetch}" Appearance="Filled" Command="{Binding FetchTranscriptsCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" IsVisible="{Binding HasTranscripts}">
+                            <VerticalStackLayout Spacing="12">
+                                <VerticalStackLayout IsVisible="{Binding HasManyTranscripts}">
+                                    <Label Text="{loc:Translate Import_TranscriptLanguage}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Transcripts}" SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
+                                            ItemDisplayBinding="{Binding LanguageName, x:DataType=svc:TranscriptTrack}" />
+                                </VerticalStackLayout>
+                                <Label Text="{Binding SingleTranscriptText}" Style="{StaticResource Body2}" IsVisible="{Binding HasSingleTranscript}" />
+                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsLoadingTranscript}">
+                                    <ActivityIndicator IsRunning="{Binding IsLoadingTranscript}" HeightRequest="18" WidthRequest="18" />
+                                    <Label Text="{loc:Translate Import_DownloadingTranscript}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                                <VerticalStackLayout Spacing="12" IsVisible="{Binding HasTranscriptText}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{loc:Translate Import_Transcript}" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource EditorFrame}">
+                                            <Editor Style="{StaticResource FormEditor}" AutoSize="Disabled" HeightRequest="320" FontSize="14" Text="{Binding TranscriptText, Mode=TwoWay}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <shiny:ShinyButton Text="{loc:Translate Import_PolishWithAI}" Appearance="Outlined" Command="{Binding PolishTranscriptCommand}">
+                                            <shiny:ShinyButton.LeftIcon>
+                                                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}" />
+                                            </shiny:ShinyButton.LeftIcon>
+                                        </shiny:ShinyButton>
+                                        <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate Import_SaveAsResource}" Appearance="Filled" Command="{Binding SaveAsResourceCommand}">
+                                            <shiny:ShinyButton.LeftIcon>
+                                                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Save}" />
+                                            </shiny:ShinyButton.LeftIcon>
+                                        </shiny:ShinyButton>
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Stroke="{StaticResource Success}" IsVisible="{Binding HasSavedResource}">
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="8" RowSpacing="8">
+                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" Style="{StaticResource Icon}" TextColor="{StaticResource Success}" />
+                                <Label Text="{loc:Translate Import_ResourceSaved}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                <Button Text="{loc:Translate Import_ViewResource}" Style="{StaticResource SecondaryButton}" Padding="12,4" Command="{Binding ViewSavedResourceCommand}" />
+                                <Button Text="{loc:Translate Import_ImportAnother}" Style="{StaticResource SecondaryButton}" Padding="12,4" Command="{Binding ResetCommand}" />
+                            </shiny:ShinyFlexLayout>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Stroke="{StaticResource Danger}" IsVisible="{Binding HasError}">
+                            <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" />
+                        </Border>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </shiny:StateViewState>
+
+            <!-- ============ history ============ -->
+            <shiny:StateViewState Name="History">
+                <shiny:StateView CurrentState="{Binding HistoryState}">
+                    <shiny:StateViewState Name="Loading">
+                        <shiny:SkeletonView IsBusy="True" ItemCount="6" ItemHeight="40" ItemSpacing="8">
+                            <BoxView HeightRequest="0" />
+                        </shiny:SkeletonView>
+                    </shiny:StateViewState>
+                    <shiny:StateViewState Name="Empty">
+                        <VerticalStackLayout Spacing="16" VerticalOptions="Center" HorizontalOptions="Center" Padding="24">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.History}" Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            <Label Text="{loc:Translate Import_NoHistoryYet}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                        </VerticalStackLayout>
+                    </shiny:StateViewState>
+                    <shiny:StateViewState Name="Content">
+                        <CollectionView ItemsSource="{Binding DisplayedImports}" SelectionMode="None">
+                            <CollectionView.Header>
+                                <Label Text="{Binding ShowingText}" Style="{StaticResource Caption1}" Margin="0,0,0,8" />
+                            </CollectionView.Header>
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="local:ImportHistoryRow">
+                                    <VerticalStackLayout>
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12" Padding="4,10">
+                                            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                                                <shiny:PillView Text="{Binding StatusText}" Type="{Binding StatusType}" />
+                                                <ActivityIndicator IsRunning="{Binding IsWorking}" IsVisible="{Binding IsWorking}" HeightRequest="14" WidthRequest="14" />
+                                            </HorizontalStackLayout>
+                                            <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource Body2Strong}" LineBreakMode="TailTruncation" MaxLines="1" VerticalOptions="Center">
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding OpenImportCommand, Source={RelativeSource AncestorType={x:Type local:MediaImportViewModel}}, x:DataType=local:MediaImportViewModel}"
+                                                                          CommandParameter="{Binding .}" />
+                                                </Label.GestureRecognizers>
+                                            </Label>
+                                            <Label Grid.Column="2" Text="{Binding ChannelName}" Style="{StaticResource Caption1}" MaximumWidthRequest="160" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                                            <Label Grid.Column="3" Text="{Binding Created}" Style="{StaticResource Caption2}" VerticalOptions="Center" />
+                                            <Button Grid.Column="4" Text="{loc:Translate Import_Retry}" Style="{StaticResource SecondaryButton}" Padding="10,2"
+                                                    IsVisible="{Binding CanRetry}"
+                                                    Command="{Binding RetryImportCommand, Source={RelativeSource AncestorType={x:Type local:MediaImportViewModel}}, x:DataType=local:MediaImportViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource Divider}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                            <CollectionView.Footer>
+                                <Button Text="{loc:Translate Import_ShowMore}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Margin="0,12"
+                                        IsVisible="{Binding CanShowMore}" Command="{Binding ShowMoreImportsCommand}" />
+                            </CollectionView.Footer>
+                        </CollectionView>
+                    </shiny:StateViewState>
+                </shiny:StateView>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </Grid>
+</shiny:ShinyContentPage>

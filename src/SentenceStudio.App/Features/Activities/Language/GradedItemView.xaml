@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- one graded answer (Translation feedback, Writing history): text, scores, suggestion and collapsible details -->
+<Border xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+        xmlns:shiny="http://shiny.net/maui/controls"
+        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+        x:Class="SentenceStudio.Features.Activities.Language.GradedItemView"
+        x:DataType="local:GradedItem"
+        Style="{StaticResource Card}"
+        Padding="12">
+    <Border.Resources>
+        <local:ScoreColorConverter x:Key="ScoreColor" />
+    </Border.Resources>
+    <VerticalStackLayout Spacing="6">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+            <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                <Label Text="{x:Static fonts:MaterialSymbolsFont.Chat}" Style="{StaticResource Icon}" FontSize="18" />
+                <Label Text="{Binding Text}" Style="{StaticResource Body1}" VerticalOptions="Center" LineBreakMode="WordWrap" />
+            </HorizontalStackLayout>
+            <VerticalStackLayout Grid.Column="1" IsVisible="{Binding HasAccuracy}">
+                <Label Text="{Binding AccuracyText}" Style="{StaticResource Body2Strong}" HorizontalOptions="Center"
+                       TextColor="{Binding Accuracy, Converter={StaticResource ScoreColor}}" />
+                <Label Text="{loc:Translate Common_Accuracy}" Style="{StaticResource ScoreCaption}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" IsVisible="{Binding HasFluency}">
+                <Label Text="{Binding FluencyText}" Style="{StaticResource Body2Strong}" HorizontalOptions="Center"
+                       TextColor="{Binding Fluency, Converter={StaticResource ScoreColor}}" />
+                <Label Text="{loc:Translate Writing_Fluency}" Style="{StaticResource ScoreCaption}" />
+            </VerticalStackLayout>
+        </Grid>
+        <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasSuggested}">
+            <Label.FormattedText>
+                <FormattedString>
+                    <Span Text="{loc:Translate Common_Suggested}" FontAttributes="Bold" />
+                    <Span Text=" " />
+                    <Span Text="{Binding Suggested}" />
+                </FormattedString>
+            </Label.FormattedText>
+        </Label>
+        <shiny:Expander HeaderText="{loc:Translate Writing_ShowDetails}" IsVisible="{Binding HasDetails}">
+            <VerticalStackLayout Spacing="4" Padding="0,4">
+                <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasAccuracyExplanation}">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="{loc:Translate Common_Accuracy}" FontAttributes="Bold" />
+                            <Span Text=": " FontAttributes="Bold" />
+                            <Span Text="{Binding AccuracyExplanation}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasFluencyExplanation}">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="{loc:Translate Writing_Fluency}" FontAttributes="Bold" />
+                            <Span Text=": " FontAttributes="Bold" />
+                            <Span Text="{Binding FluencyExplanation}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasNotes}">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="{loc:Translate Writing_Notes}" FontAttributes="Bold" />
+                            <Span Text=" " />
+                            <Span Text="{Binding Notes}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+            </VerticalStackLayout>
+        </shiny:Expander>
+    </VerticalStackLayout>
+</Border>

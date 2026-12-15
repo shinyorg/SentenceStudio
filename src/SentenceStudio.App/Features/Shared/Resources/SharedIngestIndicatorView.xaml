@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Shared.Resources"
+             x:Class="SentenceStudio.Features.Shared.Resources.SharedIngestIndicatorView">
+
+    <VerticalStackLayout x:Name="Root" x:DataType="local:SharedIngestIndicatorState">
+        <!-- processing -->
+        <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding IsProcessing}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+            <HorizontalStackLayout Spacing="10">
+                <ActivityIndicator IsRunning="{Binding IsProcessing}" HeightRequest="18" WidthRequest="18" VerticalOptions="Center" />
+                <Label Text="{Binding Message}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+        </Border>
+
+        <!-- completed -->
+        <Border Style="{StaticResource Card}" Padding="12,6" IsVisible="{Binding IsCompleted}" Stroke="{StaticResource Success}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                <Label Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" Style="{StaticResource Icon}" TextColor="{StaticResource Success}" />
+                <Label Grid.Column="1" Text="{Binding Message}" Style="{StaticResource Body2}" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                <Button Grid.Column="2" Text="{Binding ViewLabel}" Style="{StaticResource SecondaryButton}" Padding="12,4" Command="{Binding ViewActionCommand}" />
+                <Button Grid.Column="3" Text="{x:Static fonts:MaterialSymbolsFont.Close}" Style="{StaticResource IconButton}" FontSize="18"
+                        SemanticProperties.Description="{loc:Translate SharedIngest_Dismiss}" Command="{Binding DismissCommand}" />
+            </Grid>
+        </Border>
+    </VerticalStackLayout>
+</ContentView>

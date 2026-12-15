@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:res="clr-namespace:SentenceStudio.Features.Shared.Resources"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Resources"
+                        x:Class="SentenceStudio.Features.Resources.ResourceEditPage"
+                        x:DataType="local:ResourceEditViewModel"
+                        Title="{Binding PageTitle}"
+                        IsLoading="{Binding IsBusy}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Save}" Command="{Binding SaveCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Save}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <ToolbarItem Text="{loc:Translate Common_Delete}" Command="{Binding DeleteCommand}" Order="Secondary">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Delete}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <shiny:SkeletonView IsBusy="True" ItemCount="8" ItemHeight="28" Margin="16">
+                <BoxView HeightRequest="0" />
+            </shiny:SkeletonView>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="NotFound">
+            <VerticalStackLayout Spacing="16" Padding="24" VerticalOptions="Center" HorizontalOptions="Center">
+                <Label Text="{loc:Translate ResourceEdit_NotFound}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                <Button Text="{loc:Translate Common_Back}" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="16" MaximumWidthRequest="960">
+
+                    <!-- smart resource banner -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding IsSmart}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                        <HorizontalStackLayout Spacing="8">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}" Style="{StaticResource Icon}" />
+                            <Label Text="{loc:Translate ResourceEdit_SmartResource}" Style="{StaticResource Body2Strong}" VerticalOptions="Center" />
+                            <Label Text="{loc:Translate ResourceEdit_AutoUpdated}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <!-- basic info -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate ResourceEdit_BasicInfo}" Style="{StaticResource Title3}" />
+                            <shiny:TextEntry Placeholder="{loc:Translate ResourceEdit_Title}" Variant="Floating"
+                                             Text="{Binding Resource.Title, Mode=TwoWay}" IsReadOnly="{Binding IsSmart}" />
+                            <VerticalStackLayout>
+                                <Label Text="{loc:Translate ResourceEdit_Description}" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource EditorFrame}">
+                                    <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="72" Text="{Binding Resource.Description, Mode=TwoWay}" IsReadOnly="{Binding IsSmart}" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="12" RowSpacing="12">
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="240">
+                                    <Label Text="{loc:Translate ResourceEdit_MediaType}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding MediaTypes}" SelectedItem="{Binding MediaTypeChoice, Mode=TwoWay}" IsEnabled="{Binding IsEditable}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="240">
+                                    <Label Text="{loc:Translate ResourceEdit_Language}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Languages}" SelectedItem="{Binding LanguageChoice, Mode=TwoWay}" IsEnabled="{Binding IsEditable}" />
+                                </VerticalStackLayout>
+                            </shiny:ShinyFlexLayout>
+                            <!-- a smart resource hides what it cannot have (media, transcript, translation) -->
+                            <shiny:TextEntry Placeholder="{loc:Translate ResourceEdit_MediaUrl}" Variant="Floating" Keyboard="Url"
+                                             Text="{Binding Resource.MediaUrl, Mode=TwoWay}" IsVisible="{Binding IsEditable}" />
+                            <shiny:TextEntry Placeholder="{loc:Translate ResourceEdit_Tags}" Variant="Floating"
+                                             Text="{Binding Resource.Tags, Mode=TwoWay}" IsReadOnly="{Binding IsSmart}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
+                                <Label Text="{loc:Translate ResourceEdit_Created}" Style="{StaticResource Caption1Strong}" />
+                                <Label Grid.Column="1" Text="{Binding Created}" Style="{StaticResource Body2}" />
+                                <Label Grid.Column="2" Text="{loc:Translate ResourceEdit_Updated}" Style="{StaticResource Caption1Strong}" />
+                                <Label Grid.Column="3" Text="{Binding Updated}" Style="{StaticResource Body2}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- issue #219: how much, how recently and how well -->
+                    <res:ResourceStudyHistoryView ResourceId="{Binding ResourceId}" />
+
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding IsEditable}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate ResourceEdit_Transcript}" Style="{StaticResource Title3}" />
+                            <Border Style="{StaticResource EditorFrame}">
+                                <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="140" Text="{Binding Resource.Transcript, Mode=TwoWay}" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding IsEditable}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{loc:Translate ResourceEdit_Translation}" Style="{StaticResource Title3}" />
+                            <Border Style="{StaticResource EditorFrame}">
+                                <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="140" Text="{Binding Resource.Translation, Mode=TwoWay}" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- vocabulary -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="{Binding VocabularyHeader}" Style="{StaticResource Title3}" VerticalOptions="Center" />
+                                <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate ResourceEdit_GenerateFromTranscript}" BusyText="{loc:Translate ResourceEdit_Generating}"
+                                                   Appearance="Outlined" Command="{Binding GenerateVocabularyCommand}" IsVisible="{Binding CanGenerate}">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                            </Grid>
+
+                            <!-- quick add -->
+                            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsEditable}">
+                                <Label Text="{loc:Translate ResourceEdit_QuickAddLabel}" Style="{StaticResource FieldLabel}" />
+                                <shiny:AutoCompleteEntry IsVisible="{Binding CanUseQuickAdd}"
+                                                         Placeholder="{loc:Translate ResourceEdit_QuickAddPlaceholder}"
+                                                         Text="{Binding QuickAddQuery, Mode=TwoWay}"
+                                                         ItemsSource="{Binding QuickAddResults}"
+                                                         SelectedItem="{Binding SelectedSuggestion, Mode=TwoWay}"
+                                                         SearchCommand="{Binding QuickAddSearchCommand}"
+                                                         IsBusy="{Binding IsQuickAddSearching}"
+                                                         TextMemberPath="Display"
+                                                         DebounceInterval="250"
+                                                         Threshold="1"
+                                                         CornerRadius="8">
+                                    <shiny:AutoCompleteEntry.ItemTemplate>
+                                        <DataTemplate x:DataType="local:QuickAddSuggestion">
+                                            <VerticalStackLayout Padding="10,6">
+                                                <Label Text="{Binding Display}" Style="{StaticResource Body2Strong}" />
+                                                <Label Text="{Binding Detail}" Style="{StaticResource Caption1}" />
+                                            </VerticalStackLayout>
+                                        </DataTemplate>
+                                    </shiny:AutoCompleteEntry.ItemTemplate>
+                                </shiny:AutoCompleteEntry>
+                                <VerticalStackLayout IsVisible="{Binding CannotUseQuickAdd}" Spacing="4">
+                                    <shiny:TextEntry Placeholder="{loc:Translate ResourceEdit_QuickAddPlaceholder}" IsEnabled="False" />
+                                    <Label Text="{loc:Translate ResourceEdit_SetLanguageFirst}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding ShowQuickAddCreateForm}">
+                                    <shiny:TextEntry Placeholder="{loc:Translate ResourceEdit_NativeTermPrompt}" Text="{Binding QuickAddNativeTerm, Mode=TwoWay}"
+                                                     CompletedCommand="{Binding ConfirmCreateQuickAddWordCommand}" />
+                                    <Button Grid.Column="1" Text="{loc:Translate ResourceEdit_QuickAddLabel}" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding ConfirmCreateQuickAddWordCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+
+                            <!-- bulk import -->
+                            <shiny:Expander HeaderText="{loc:Translate ResourceEdit_BulkImportToggle}" IsVisible="{Binding IsEditable}" IndicatorPosition="Start">
+                                <VerticalStackLayout Spacing="12" Padding="0,8,0,0">
+                                    <VerticalStackLayout>
+                                        <Label Text="{loc:Translate ResourceEdit_ImportVocabLabel}" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource EditorFrame}">
+                                            <Editor Style="{StaticResource FormEditor}" MinimumHeightRequest="96" Text="{Binding VocabList, Mode=TwoWay}" Placeholder="{loc:Translate ResourceEdit_VocabPlaceholder}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="12" RowSpacing="8">
+                                        <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding DelimiterIndex, Mode=TwoWay}">
+                                            <shiny:ShinyButton Text="{loc:Translate ResourceEdit_Comma}" Appearance="Outlined" />
+                                            <shiny:ShinyButton Text="{loc:Translate ResourceEdit_Tab}" Appearance="Outlined" />
+                                        </shiny:ButtonGroup>
+                                        <BoxView shiny:ShinyFlexLayout.Grow="1" HeightRequest="0" Color="Transparent" />
+                                        <Button Text="{loc:Translate ResourceEdit_Import}" Style="{StaticResource SecondaryButton}" Command="{Binding ImportVocabularyCommand}" />
+                                    </shiny:ShinyFlexLayout>
+                                    <Label Text="{loc:Translate ResourceEdit_OrImportFile}" Style="{StaticResource FieldLabel}" />
+                                    <HorizontalStackLayout Spacing="12">
+                                        <shiny:ShinyButton Text="{loc:Translate ResourceEdit_ChooseFile}" BusyText="{loc:Translate ResourceEdit_Importing}" Appearance="Outlined" Command="{Binding ImportFileCommand}">
+                                            <shiny:ShinyButton.LeftIcon>
+                                                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Upload_file}" />
+                                            </shiny:ShinyButton.LeftIcon>
+                                        </shiny:ShinyButton>
+                                        <Label Text="{Binding FileImportStatus}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </shiny:Expander>
+
+                            <!-- the words -->
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Words}" IsVisible="{Binding HasWords}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:ResourceWordRow">
+                                        <VerticalStackLayout>
+                                            <Grid ColumnDefinitions="*,Auto" Padding="0,6">
+                                                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                                                    <Label Text="{Binding Target}" Style="{StaticResource Body1Strong}" />
+                                                    <Label Text="{Binding Native}" Style="{StaticResource Body2}" VerticalOptions="Center"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                                                </HorizontalStackLayout>
+                                                <Button Grid.Column="1" Text="{x:Static fonts:MaterialSymbolsFont.Close}" Style="{StaticResource IconButton}" FontSize="18"
+                                                        IsVisible="{Binding CanRemove}" Command="{Binding RemoveCommand}"
+                                                        SemanticProperties.Description="{loc:Translate ResourceEdit_RemoveWord}" />
+                                            </Grid>
+                                            <BoxView Style="{StaticResource Divider}" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Label Text="{loc:Translate ResourceEdit_NoVocabYet}" Style="{StaticResource Body2}" IsVisible="{Binding HasNoWords}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</shiny:ShinyContentPage>

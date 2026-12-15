@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:controls="clr-namespace:SentenceStudio.Controls"
+             xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Conversations"
+             x:Class="SentenceStudio.Features.Conversations.ConversationPage"
+             x:DataType="local:ConversationViewModel"
+             Title="{loc:Translate Activity_Conversation}">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
+          RowSpacing="8"
+          Padding="12,8,12,0"
+          MaximumWidthRequest="960">
+
+        <!-- toolbar: timer, language, voice -->
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <controls:ActivityTimerView IsActive="True"
+                                        TargetMinutes="{Binding TimerMinutes}"
+                                        IsVisible="{Binding ShowTimer}"
+                                        VerticalOptions="Center" />
+
+            <Button Grid.Column="1"
+                    Style="{StaticResource SecondaryButton}"
+                    Padding="12,6"
+                    Text="{Binding TargetLanguage}"
+                    Command="{Binding ChangeLanguageCommand}"
+                    SemanticProperties.Description="{loc:Translate NativeConversation_ChangeLanguage}">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}"
+                                     Glyph="{x:Static fonts:MaterialSymbolsFont.Translate}"
+                                     Size="18"
+                                     Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                </Button.ImageSource>
+            </Button>
+
+            <Button Grid.Column="2"
+                    Style="{StaticResource PrimaryButton}"
+                    Padding="12,6"
+                    Text="{loc:Translate Conversation_Voice}"
+                    Command="{Binding ToggleVoiceCommand}"
+                    IsEnabled="{Binding Session, Converter={x:Static local:ConversationConverters.IsNotNull}}"
+                    SemanticProperties.Description="{loc:Translate Conversation_VoiceStart}">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}"
+                                     Glyph="{x:Static fonts:MaterialSymbolsFont.Mic}"
+                                     Size="18"
+                                     Color="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}" />
+                </Button.ImageSource>
+            </Button>
+        </Grid>
+
+        <!-- scenario selector -->
+        <VerticalStackLayout Grid.Row="1" Spacing="4" IsVisible="{Binding HasScenarios}">
+            <Label Text="{loc:Translate Conversation_Scenario}" Style="{StaticResource Caption1}" />
+            <shiny:ChipGroup ItemsSource="{Binding Scenarios}"
+                             SelectedItem="{Binding SelectedScenario, Mode=TwoWay}"
+                             DisplayMemberPath="DisplayName"
+                             ShowSelectionCheck="False"
+                             SelectedChipBackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                             SelectedChipTextColor="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}"
+                             HorizontalSpacing="6"
+                             VerticalSpacing="6" />
+        </VerticalStackLayout>
+
+        <!-- voice mode -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="12" IsVisible="{Binding IsVoiceActive}">
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                <Label Text="{x:Static fonts:MaterialSymbolsFont.Graphic_eq}" Style="{StaticResource Icon}" TextColor="{StaticResource Secondary}" />
+                <Label Grid.Column="1" Text="{Binding VoiceStatus}" Style="{StaticResource Body2}" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Mic}"
+                        Command="{Binding PushToTalkCommand}" SemanticProperties.Description="{loc:Translate Conversation_VoiceListening}" />
+                <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" Padding="12,6"
+                        Text="{loc:Translate Conversation_VoiceEnd}" Command="{Binding ToggleVoiceCommand}" />
+
+                <ScrollView Grid.Row="1" Grid.ColumnSpan="4" MaximumHeightRequest="120">
+                    <VerticalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding VoiceTranscript}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:VoiceLine">
+                                <Label LineBreakMode="WordWrap" Style="{StaticResource Body2}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding Speaker}" FontAttributes="Bold" />
+                                            <Span Text="  " />
+                                            <Span Text="{Binding Text}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Grid>
+        </Border>
+
+        <!-- feedback on the learner's latest message, and the audio bar -->
+        <VerticalStackLayout Grid.Row="3" Spacing="8">
+            <Border Style="{StaticResource CardElevated}" Padding="12" IsVisible="{Binding IsPlayingAudio}">
+                <HorizontalStackLayout Spacing="8">
+                    <Button Style="{StaticResource SecondaryButton}" Padding="10,4" Text="{loc:Translate Conversation_Stop}" Command="{Binding StopAudioCommand}" />
+                    <Label Text="{loc:Translate Conversation_PlayingAudio}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Border>
+
+            <shiny:SkeletonView IsBusy="{Binding IsGrading}" ItemCount="2" ItemHeight="12" IsVisible="{Binding IsGrading}">
+                <BoxView HeightRequest="1" Color="Transparent" />
+            </shiny:SkeletonView>
+
+            <Border Style="{StaticResource Card}" Padding="12" IsVisible="{Binding HasFeedback}">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="6">
+                    <Label Text="{Binding FeedbackFor}" Style="{StaticResource Body2Strong}" LineBreakMode="WordWrap" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButton}" FontSize="18" Padding="2"
+                            Text="{x:Static fonts:MaterialSymbolsFont.Close}" Command="{Binding DismissFeedbackCommand}"
+                            SemanticProperties.Description="{loc:Translate NativeConversation_DismissNotices}" />
+
+                    <VerticalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="4" BindableLayout.ItemsSource="{Binding Corrections}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:GrammarCorrectionDto">
+                                <VerticalStackLayout Spacing="1">
+                                    <Label LineBreakMode="WordWrap" Style="{StaticResource Body2}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding Original}" TextColor="{StaticResource Danger}" TextDecorations="Strikethrough" />
+                                                <Span Text="  →  " />
+                                                <Span Text="{Binding Corrected}" TextColor="{StaticResource Success}" FontAttributes="Bold" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label Text="{Binding Explanation}" Style="{StaticResource Caption1}" LineBreakMode="WordWrap" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <shiny:PillView Grid.Row="2" HorizontalOptions="Start" Type="Info"
+                                    Text="{Binding ComprehensionText}" IsVisible="{Binding HasComprehension}" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- the chat -->
+        <shiny:StateView Grid.Row="4" CurrentState="{Binding ChatState}" Transition="Fade">
+            <shiny:StateViewState Name="Starting">
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    <Label Text="{loc:Translate Conversation_StartingConversation}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="NotConfigured">
+                <Border Style="{StaticResource Card}" VerticalOptions="Start" Margin="0,24,0,0">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Settings}" Style="{StaticResource Icon}" FontSize="32" HorizontalOptions="Center" />
+                        <Label Text="{Binding NotConfiguredText}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" LineBreakMode="WordWrap" />
+                        <Button Text="{loc:Translate Nav_Settings}" Style="{StaticResource PrimaryButton}" HorizontalOptions="Center" Command="{Binding OpenSettingsCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Failed">
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                    <Label Text="{loc:Translate NativeConversation_StartFailed}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <Button Text="{loc:Translate Common_Retry}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Command="{Binding RetryCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Chat">
+                <local:ConversationChatView Session="{Binding Session}"
+                                            BotName="{Binding PersonaName}"
+                                            UserName="Me"
+                                            PlaceholderText="{loc:Translate Conversation_TypeMessage}"
+                                            SendButtonText="{loc:Translate Conversation_Send}"
+                                            ShowContextWarnings="True"
+                                            MyBubbleColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}"
+                                            MyTextColor="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}"
+                                            OtherBubbleColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}"
+                                            OtherTextColor="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}"
+                                            SendButtonBackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                            SendButtonTextColor="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}">
+                    <local:ConversationChatView.InputActions>
+                        <local:PhrasePickerInputAction Title="{loc:Translate NativeConversation_QuickPhrases}" Phrases="{Binding QuickPhrases}" />
+                    </local:ConversationChatView.InputActions>
+                    <local:ConversationChatView.CustomBubbleActions>
+                        <local:CommandBubbleAction Title="{loc:Translate Conversation_Listen}" Command="{Binding ListenCommand}" />
+                    </local:ConversationChatView.CustomBubbleActions>
+                </local:ConversationChatView>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+             xmlns:local="clr-namespace:SentenceStudio.Features.MinimalPairs"
+             x:Class="SentenceStudio.Features.MinimalPairs.MinimalPairCreatePage"
+             x:DataType="local:MinimalPairCreateViewModel"
+             Title="{loc:Translate MinimalPair_Create}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Create}" Command="{Binding CreatePairCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Check}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <ScrollView>
+                <VerticalStackLayout Padding="16" Spacing="0" MaximumWidthRequest="1000">
+                    <Border Style="{StaticResource Card}" Stroke="{StaticResource Danger}" IsVisible="{Binding HasError}" Margin="0,0,0,16">
+                        <HorizontalStackLayout Spacing="8">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Error}" TextColor="{StaticResource Danger}" />
+                            <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Start">
+                    <Border Style="{StaticResource Card}" Padding="20" FlexLayout.Grow="1" FlexLayout.Basis="340" Margin="0,0,8,16">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{loc:Translate MinimalPair_SelectFirstWord}" Style="{StaticResource Title3}" />
+                            <shiny:TextEntry Placeholder="{loc:Translate MinimalPair_SearchVocab}" Text="{Binding SearchA, Mode=TwoWay}" />
+                            <CollectionView ItemsSource="{Binding FilteredWordsA}" SelectionMode="Single" SelectedItem="{Binding SelectedWordA, Mode=TwoWay}" HeightRequest="220">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:VocabularyWord">
+                                        <Grid Padding="10,8">
+                                            <VisualStateManager.VisualStateGroups>
+                                                <VisualStateGroup Name="CommonStates">
+                                                    <VisualState Name="Normal" />
+                                                    <VisualState Name="Selected">
+                                                        <VisualState.Setters>
+                                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+                                                        </VisualState.Setters>
+                                                    </VisualState>
+                                                </VisualStateGroup>
+                                            </VisualStateManager.VisualStateGroups>
+                                            <Label Style="{StaticResource Body2}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding TargetLanguageTerm}" FontAttributes="Bold" />
+                                                        <Span Text=" — " />
+                                                        <Span Text="{Binding NativeLanguageTerm}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </Grid>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <shiny:PillView Text="{Binding SelectedWordA.TargetLanguageTerm}" Type="Info" IsVisible="{Binding HasWordA}" HorizontalOptions="Start" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="20" FlexLayout.Grow="1" FlexLayout.Basis="340" Margin="8,0,0,16">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{loc:Translate MinimalPair_SelectSecondWord}" Style="{StaticResource Title3}" />
+                            <shiny:TextEntry Placeholder="{loc:Translate MinimalPair_SearchVocab}" Text="{Binding SearchB, Mode=TwoWay}" />
+                            <CollectionView ItemsSource="{Binding FilteredWordsB}" SelectionMode="Single" SelectedItem="{Binding SelectedWordB, Mode=TwoWay}" HeightRequest="220">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:VocabularyWord">
+                                        <Grid Padding="10,8">
+                                            <VisualStateManager.VisualStateGroups>
+                                                <VisualStateGroup Name="CommonStates">
+                                                    <VisualState Name="Normal" />
+                                                    <VisualState Name="Selected">
+                                                        <VisualState.Setters>
+                                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+                                                        </VisualState.Setters>
+                                                    </VisualState>
+                                                </VisualStateGroup>
+                                            </VisualStateManager.VisualStateGroups>
+                                            <Label Style="{StaticResource Body2}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding TargetLanguageTerm}" FontAttributes="Bold" />
+                                                        <Span Text=" — " />
+                                                        <Span Text="{Binding NativeLanguageTerm}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </Grid>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <shiny:PillView Text="{Binding SelectedWordB.TargetLanguageTerm}" Type="Info" IsVisible="{Binding HasWordB}" HorizontalOptions="Start" />
+                        </VerticalStackLayout>
+                    </Border>
+                    </FlexLayout>
+
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{loc:Translate MinimalPair_ContrastLabel}" Style="{StaticResource Title3}" />
+                            <shiny:TextEntry Placeholder="{loc:Translate MinimalPair_ContrastLabelPlaceholder}" Text="{Binding ContrastLabel, Mode=TwoWay}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Button Text="{loc:Translate Common_Create}" Style="{StaticResource PrimaryButton}" HorizontalOptions="End" Margin="0,16,0,0" Command="{Binding CreatePairCommand}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The word panel of the reading activities (Reading, VideoWatching): the tapped word, its meaning and "remember this
+    word". BindingContext is a WordLookup; put it in a FloatingPanel bound to WordLookup.IsWordPanelOpen.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Shared.WordLookup"
+             x:Class="SentenceStudio.Features.Shared.WordLookup.WordLookupPanel"
+             x:DataType="local:WordLookup">
+
+    <VerticalStackLayout Padding="20,8,20,24" Spacing="12">
+        <Grid ColumnDefinitions="*,Auto">
+            <Label Text="{Binding SelectedWord}" Style="{StaticResource Title2}"
+                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Close}" Command="{Binding CloseWordPanelCommand}" />
+        </Grid>
+        <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsTranslating}">
+            <ActivityIndicator IsRunning="{Binding IsTranslating}" WidthRequest="18" HeightRequest="18" />
+            <Label Text="{loc:Translate Reading_LookingUpDef}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+        <Label Text="{Binding UnavailableText}" Style="{StaticResource Body1}" IsVisible="{Binding TranslationUnavailable}" />
+        <Label Text="{Binding WordDefinition}" Style="{StaticResource Body1}" IsVisible="{Binding HasDefinition}" />
+        <shiny:PillView Text="{loc:Translate Reading_InYourVocab}" Type="Success" HorizontalOptions="Start" IsVisible="{Binding IsInVocabulary}" />
+        <shiny:ShinyButton Text="{loc:Translate Reading_RememberThisWord}" LeftMotionIcon="bookmark" HorizontalOptions="Start"
+                           BusyText="{loc:Translate Reading_Saving}" IsBusy="{Binding IsSavingWord}"
+                           Command="{Binding SaveWordCommand}" IsVisible="{Binding CanSaveWord}" />
+    </VerticalStackLayout>
+</ContentView>

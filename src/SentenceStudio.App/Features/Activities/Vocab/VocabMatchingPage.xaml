@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:controls="clr-namespace:SentenceStudio.Controls"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Vocab"
+             x:Class="SentenceStudio.Features.Activities.Vocab.VocabMatchingPage"
+             x:DataType="local:VocabMatchingViewModel"
+             Title="{loc:Translate Activity_VocabMatching}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding AdvanceCommand}" Description="{loc:Translate Common_PlayAgain}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate VocabMatching_NewGame}" Command="{Binding RestartGameCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static fonts:MaterialSymbolsFont.Refresh}" Size="22"
+                                 Color="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <ToolbarItem Text="{Binding HideModeText}" Command="{Binding ToggleHideModeCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="12,8">
+        <controls:ActivityTimerView Grid.Row="0" IsActive="{Binding TimerActive}" IsVisible="{Binding TimerActive}" HorizontalOptions="End" />
+
+        <!-- compact status: matched / misses, and the hide-native toggle -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,*" ColumnSpacing="20" IsVisible="{Binding ShowBoard}" Padding="0,4,0,8">
+            <HorizontalStackLayout Grid.Column="1" Spacing="4">
+                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" TextColor="{StaticResource Success}" FontSize="18" />
+                <Label Style="{StaticResource Body2}" Text="{Binding MatchedText}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Grid.Column="2" Spacing="4">
+                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Cancel}" TextColor="{StaticResource Danger}" FontSize="18" />
+                <Label Style="{StaticResource Body2}" Text="{Binding IncorrectGuesses}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Button Grid.Column="3" Style="{StaticResource IconButton}" FontSize="18" HorizontalOptions="End" Command="{Binding ToggleHideModeCommand}"
+                    ToolTipProperties.Text="{Binding HideModeText}" SemanticProperties.Description="{Binding HideModeText}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding HideNativeWordsMode}" Value="True">
+                        <Setter Property="Text" Value="{x:Static fonts:MaterialSymbolsFont.Visibility}" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Button" Binding="{Binding HideNativeWordsMode}" Value="False">
+                        <Setter Property="Text" Value="{x:Static fonts:MaterialSymbolsFont.Visibility_off}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <!-- the tile grid: 4 x 4 on a wide screen, 2 x 8 on a phone -->
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Tiles}" IsVisible="{Binding ShowBoard}" SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="{OnIdiom Phone=2, Default=4}" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:MatchingTileItem">
+                    <Grid HeightRequest="{OnIdiom Phone=64, Default=96}">
+                        <Border Style="{StaticResource VocabTile}" IsVisible="{Binding IsShown}" Opacity="{Binding TileOpacity}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding TapCommand}" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsTarget}" Value="True">
+                                    <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SecondaryDark}}" />
+                                    <Setter Property="StrokeThickness" Value="2" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                    <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label Style="{StaticResource Body1}" Text="{Binding Text}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" LineBreakMode="WordWrap" MaxLines="3">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- loading -->
+        <VerticalStackLayout Grid.Row="2" IsVisible="{Binding IsBusy}" VerticalOptions="Center" Spacing="12">
+            <ActivityIndicator IsRunning="{Binding IsBusy}" HorizontalOptions="Center" />
+            <Label Style="{StaticResource Body1}" Text="{loc:Translate VocabMatching_LoadingVocab}" HorizontalTextAlignment="Center" Opacity="0.75" />
+        </VerticalStackLayout>
+
+        <!-- all pairs matched -->
+        <VerticalStackLayout Grid.Row="2" IsVisible="{Binding IsGameComplete}" VerticalOptions="Center" Spacing="12">
+            <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Trophy}" FontSize="28" TextColor="{StaticResource Warning}" />
+                <Label Style="{StaticResource Title1}" Text="{loc:Translate VocabMatching_Congratulations}" />
+            </HorizontalStackLayout>
+            <Label Style="{StaticResource Body1}" Text="{loc:Translate VocabMatching_AllPairsMatched}" HorizontalTextAlignment="Center" Opacity="0.75" />
+            <Border Style="{StaticResource Card}" WidthRequest="260" HorizontalOptions="Center">
+                <Grid ColumnDefinitions="*,*">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource ScoreValue}" Text="{Binding MatchedPairs}" TextColor="{StaticResource Success}" />
+                        <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate VocabMatching_Matched}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1">
+                        <Label Style="{StaticResource ScoreValue}" Text="{Binding IncorrectGuesses}" TextColor="{StaticResource Danger}" />
+                        <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate VocabMatching_Misses}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+            <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate Common_PlayAgain}" Command="{Binding RestartGameCommand}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+
+        <!-- no words -->
+        <VerticalStackLayout Grid.Row="2" IsVisible="{Binding ShowEmpty}" VerticalOptions="Center" Spacing="16">
+            <Label Style="{StaticResource Body1}" Text="{loc:Translate VocabMatching_NoVocab}" HorizontalTextAlignment="Center" Opacity="0.75" />
+            <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_GoBack}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

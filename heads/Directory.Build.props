@@ -1,0 +1,17 @@
+<Project>
+    <!-- Everything the six platform heads share. Each head adds its target framework, its host's props/targets and its
+         own packages (the document store and speech backends differ per platform). -->
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <ApplicationId>com.simplyprofound.sentencestudio</ApplicationId>
+        <ApplicationTitle>Sentence Studio</ApplicationTitle>
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../src/SentenceStudio.App/SentenceStudio.App.csproj" />
+    </ItemGroup>
+</Project>

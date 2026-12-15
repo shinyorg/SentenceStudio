@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Sam, the floating assistant: a Fab that opens a FloatingPanel holding a chat with the coach ("sam" profile).
+    Drop it in as the LAST child of a page's root Grid, spanning every row and column:
+        <sam:SamView Grid.RowSpan="99" Grid.ColumnSpan="99" ScreenName="Vocabulary" />
+    It lets touches through everywhere except the Fab and the open panel.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:ai="clr-namespace:Shiny.AiConversation.Maui;assembly=Shiny.AiConversation.Maui"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:coach="clr-namespace:SentenceStudio.Features.Coach"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Sam"
+             x:Class="SentenceStudio.Features.Sam.SamView"
+             x:DataType="local:SamViewModel"
+             InputTransparent="True"
+             CascadeInputTransparent="False">
+
+    <Grid InputTransparent="True" CascadeInputTransparent="False">
+        <!-- the original's unread mark, as a count: Sam's replies that finished while the panel was closed -->
+        <shiny:BadgeView x:Name="FabHost"
+                         x:FieldModifier="Public"
+                         HorizontalOptions="End"
+                         VerticalOptions="End"
+                         Margin="24"
+                         IsVisible="{Binding IsClosed}"
+                         Text="{Binding UnreadText}"
+                         MaxCount="9"
+                         BadgeColor="{StaticResource Danger}">
+            <shiny:Fab Command="{Binding OpenCommand}"
+                       SemanticProperties.Description="{Binding OpenText}"
+                       FabBackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}">
+                <shiny:Fab.Icon>
+                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}"
+                                     Glyph="{x:Static fonts:MaterialSymbolsFont.Forum}"
+                                     Color="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}" />
+                </shiny:Fab.Icon>
+            </shiny:Fab>
+        </shiny:BadgeView>
+
+        <shiny:OverlayHost>
+            <shiny:FloatingPanel x:Name="Panel"
+                                 IsOpen="{Binding IsOpen, Mode=TwoWay}"
+                                 IsContentScrollEnabled="False"
+                                 PanelBackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Padding="16,0,8,4">
+                        <Label Style="{StaticResource Title3}" Text="{Binding PersonaName}" VerticalTextAlignment="Center" />
+                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Add_comment}"
+                                SemanticProperties.Description="{loc:Translate Coach_NewConversation}" Command="{Binding NewConversationCommand}" />
+                        <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Open_in_full}"
+                                SemanticProperties.Description="{loc:Translate Coach_PanelFullScreen}" Command="{Binding FullScreenCommand}" />
+                        <Button Grid.Column="3" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Close}"
+                                SemanticProperties.Description="{loc:Translate Coach_PanelClose}" Command="{Binding CloseCommand}" />
+                    </Grid>
+
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="12,4" Padding="12" IsVisible="{Binding IsAiMissing}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Label Style="{StaticResource Caption1}" Text="{Binding AiMissingMessage}" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="12,4" Text="{loc:Translate Nav_Settings}" Command="{Binding OpenSettingsCommand}" />
+                        </Grid>
+                    </Border>
+
+                    <shiny:StateView Grid.Row="2" CurrentState="{Binding ChatState}">
+                        <shiny:StateViewState Name="Loading">
+                            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </shiny:StateViewState>
+                        <shiny:StateViewState Name="Ready">
+                            <shiny:StateViewState.ContentTemplate>
+                                <DataTemplate x:DataType="local:SamViewModel">
+                                <ai:AiChatView 
+                                               Session="{Binding Session}"
+                                               BotName="{Binding PersonaName}"
+                                               UserName="{loc:Translate Coach_RoleYou}"
+                                               PlaceholderText="{loc:Translate Coach_ComposerPlaceholder}"
+                                               SendButtonText="{loc:Translate Coach_Send}"
+                                               MyBubbleColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                               MyTextColor="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource OnPrimaryDark}}"
+                                               OtherBubbleColor="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource SurfaceElevatedDark}}"
+                                               OtherTextColor="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+                                </DataTemplate>
+                            </shiny:StateViewState.ContentTemplate>
+                        </shiny:StateViewState>
+                    </shiny:StateView>
+
+                    <coach:CoachApprovalCard Grid.Row="3" />
+                </Grid>
+            </shiny:FloatingPanel>
+        </shiny:OverlayHost>
+    </Grid>
+</ContentView>

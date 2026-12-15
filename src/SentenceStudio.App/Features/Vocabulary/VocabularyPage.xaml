@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:shared="clr-namespace:SentenceStudio.Features.Shared.Vocabulary"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Vocabulary"
+             x:Class="SentenceStudio.Features.Vocabulary.VocabularyPage"
+             x:DataType="local:VocabularyViewModel"
+             Title="{loc:Translate Vocabulary_Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Lookups_Title}" Command="{Binding OpenRecentLookupsCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.History}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <ToolbarItem Text="{loc:Translate Vocabulary_Add}" Command="{Binding AddWordCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Add}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <ToolbarItem Order="Secondary" Text="{Binding ViewToggleLabel}" Command="{Binding ToggleViewModeCommand}" />
+        <ToolbarItem Order="Secondary" Text="{loc:Translate Vocabulary_FindDuplicates}" Command="{Binding FindDuplicatesCommand}" />
+        <ToolbarItem Order="Secondary" Text="{loc:Translate Vocabulary_PopulateLemmas}" Command="{Binding PopulateLemmasCommand}" />
+        <ToolbarItem Order="Secondary" Text="{loc:Translate Vocabulary_FixSwappedLanguages}" Command="{Binding FixSwappedLanguagesCommand}" />
+        <ToolbarItem Order="Secondary" Text="{loc:Translate Vocabulary_AssignOrphanedWords}" Command="{Binding AssignOrphanedWordsCommand}" />
+        <ToolbarItem Order="Secondary" Text="{loc:Translate Vocabulary_BulkEdit}" Command="{Binding EnterBulkEditModeCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Resources>
+        <!-- grid card (the original's card-ss) -->
+        <DataTemplate x:Key="CardTemplate" x:DataType="shared:VocabularyCardItem">
+            <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,4">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CardTappedCommand, Source={RelativeSource AncestorType={x:Type local:VocabularyViewModel}}}" CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsVisible="{Binding IsBulkMode}" VerticalOptions="Start" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                        <Label Text="{Binding TargetTerm}" Style="{StaticResource Title3}" LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding NativeTerm}" Style="{StaticResource Caption1}" LineBreakMode="TailTruncation" />
+                    </VerticalStackLayout>
+                    <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Start">
+                        <shiny:PillView Text="{Binding EncodingText}" Type="{Binding EncodingPill}" />
+                        <shiny:PillView Text="{Binding StatusLabel}" Type="{Binding StatusPill}" ToolTipProperties.Text="{Binding StatusTooltip}" />
+                    </HorizontalStackLayout>
+                    <FlexLayout Grid.Row="1" Grid.ColumnSpan="3" Wrap="Wrap" AlignItems="Center">
+                        <HorizontalStackLayout Spacing="3" Margin="0,0,10,0" IsVisible="{Binding HasLanguage}">
+                            <Label Style="{StaticResource Icon}" FontSize="14" Text="{x:Static fonts:MaterialSymbolsFont.Translate}" TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            <Label Text="{Binding Language}" Style="{StaticResource Caption2}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="3" Margin="0,0,10,0" IsVisible="{Binding IsOrphaned}">
+                            <Label Style="{StaticResource Icon}" FontSize="14" Text="{x:Static fonts:MaterialSymbolsFont.Warning}" TextColor="{StaticResource Warning}" />
+                            <Label Text="{Binding OrphanedText}" Style="{StaticResource Caption2}" TextColor="{StaticResource Warning}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="3" Margin="0,0,10,0" IsVisible="{Binding IsAssociated}">
+                            <Label Style="{StaticResource Icon}" FontSize="14" Text="{x:Static fonts:MaterialSymbolsFont.Book}" TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            <Label Text="{Binding ResourcesText}" Style="{StaticResource Caption2}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="3" Margin="0,0,10,0" IsVisible="{Binding HasLemma}">
+                            <Label Style="{StaticResource Icon}" FontSize="14" Text="{x:Static fonts:MaterialSymbolsFont.Data_object}" TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                            <Label Text="{Binding Lemma}" Style="{StaticResource Caption2}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding TopTags}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <shiny:PillView Text="{Binding .}" FontSize="11" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </FlexLayout>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <Grid>
+        <CollectionView x:Name="List" ItemsSource="{Binding Words}" SelectionMode="None" Margin="16,0" ItemTemplate="{StaticResource CardTemplate}">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="1" HorizontalItemSpacing="12" VerticalItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+
+            <!-- the header moves to ListHeaderSlot in list view (VocabularyPage.ApplyLayout) -->
+            <CollectionView.Header>
+                <VerticalStackLayout x:Name="HeaderStack" Spacing="10" Padding="0,12,0,12">
+
+                    <!-- stats + sort + view (wide only) -->
+                    <Grid x:Name="StatsRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                            <shiny:PillView Text="{Binding StatsTotalText}" Type="Info" />
+                            <shiny:PillView Text="{Binding StatsUnknownText}" Type="None" />
+                            <shiny:PillView Text="{Binding StatsLearningText}" Type="Info" />
+                            <shiny:PillView Text="{Binding StatsKnownText}" Type="Success" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Grid.Column="1" Spacing="8">
+                            <shiny:ButtonGroup>
+                                <shiny:ShinyButton Text="{Binding SortAddedText}" Appearance="Outlined" Command="{Binding SortCommand}" CommandParameter="added" ToolTipProperties.Text="{loc:Translate Vocabulary_SortAddedTooltip}" />
+                                <shiny:ShinyButton Text="{Binding SortUpdatedText}" Appearance="Outlined" Command="{Binding SortCommand}" CommandParameter="updated" ToolTipProperties.Text="{loc:Translate Vocabulary_SortUpdatedTooltip}" />
+                            </shiny:ButtonGroup>
+                            <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding ViewIndex, Mode=TwoWay}">
+                                <shiny:ShinyButton Text="{loc:Translate Vocabulary_GridView}" Appearance="Outlined" />
+                                <shiny:ShinyButton Text="{loc:Translate Vocabulary_ListView}" Appearance="Outlined" />
+                            </shiny:ButtonGroup>
+                        </HorizontalStackLayout>
+                    </Grid>
+
+                    <!-- bulk edit bar -->
+                    <Border Style="{StaticResource Card}" Padding="12" IsVisible="{Binding IsBulkEditMode}">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding BulkSelectedText}" Style="{StaticResource Body2Strong}" VerticalTextAlignment="Center" />
+                                <HorizontalStackLayout Grid.Column="1" Spacing="6">
+                                    <Button Text="{loc:Translate Vocabulary_SelectAll}" Style="{StaticResource SecondaryButton}" Padding="10,4" Command="{Binding SelectAllCommand}" />
+                                    <Button Text="{loc:Translate Vocabulary_SelectNone}" Style="{StaticResource SecondaryButton}" Padding="10,4" Command="{Binding SelectNoneCommand}" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                            <shiny:ChipGroup ItemsSource="{Binding BulkActions}" SelectedItem="{Binding BulkAction, Mode=TwoWay}" />
+                            <shiny:ChipGroup ItemsSource="{Binding BulkStatusOptions}" SelectedItem="{Binding BulkStatus, Mode=TwoWay}" IsVisible="{Binding IsBulkStatus}" AllowDeselect="True" />
+                            <Picker Title="{loc:Translate Vocabulary_BulkSetLanguagePlaceholder}" ItemsSource="{Binding Languages}" SelectedItem="{Binding BulkLanguage, Mode=TwoWay}" IsVisible="{Binding IsBulkLanguage}" MaximumWidthRequest="260" HorizontalOptions="Start" />
+                            <shiny:TagEntry Tags="{Binding BulkTags}" Placeholder="{loc:Translate Vocabulary_BulkAddTagsPlaceholder}" IsVisible="{Binding IsBulkTags}"
+                                            TagAddedCommand="{Binding BulkTagsChangedCommand}" TagRemovedCommand="{Binding BulkTagsChangedCommand}" />
+                            <HorizontalStackLayout Spacing="8">
+                                <Button Text="{loc:Translate Vocabulary_BulkApply}" Style="{StaticResource PrimaryButton}" Command="{Binding ApplyBulkActionCommand}"
+                                        IsEnabled="{Binding CanApplyBulk}" IsVisible="{Binding IsBulkNotDelete}" />
+                                <Button Text="{loc:Translate Vocabulary_BulkApplyDelete}" Style="{StaticResource DangerButton}" Command="{Binding RequestBulkDeleteCommand}"
+                                        IsEnabled="{Binding CanBulkDelete}" IsVisible="{Binding IsBulkDelete}" />
+                                <Button Text="{loc:Translate Common_Cancel}" Style="{StaticResource SecondaryButton}" Command="{Binding ExitBulkEditModeCommand}" />
+                                <ActivityIndicator IsRunning="{Binding IsBulkSaving}" IsVisible="{Binding IsBulkSaving}" HeightRequest="20" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- unified search with filter syntax -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <shiny:TextEntry Text="{Binding SearchText, Mode=TwoWay}" Placeholder="{loc:Translate Vocabulary_SearchPlaceholder}">
+                            <shiny:TextEntry.LeftTools>
+                                <shiny:TextEntryTool>
+                                    <shiny:TextEntryTool.Icon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Search}" />
+                                    </shiny:TextEntryTool.Icon>
+                                </shiny:TextEntryTool>
+                            </shiny:TextEntry.LeftTools>
+                            <shiny:ClearButtonTool />
+                        </shiny:TextEntry>
+                        <Button Grid.Column="1" Text="{Binding FiltersButtonText}" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleFiltersCommand}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <!-- autocomplete -->
+                    <shiny:ChipGroup ItemsSource="{Binding Suggestions}" SelectionMode="None" ChipTappedCommand="{Binding AcceptSuggestionCommand}" IsVisible="{Binding HasSuggestions}" />
+
+                    <!-- active filter chips -->
+                    <shiny:ChipGroup ItemsSource="{Binding ActiveFilters}" SelectionMode="None" AllowRemove="True" ChipRemovedCommand="{Binding RemoveFilterCommand}" IsVisible="{Binding HasActiveFilterChips}" />
+
+                    <!-- filter shortcuts: picking writes into the search query -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowFilters}">
+                        <VerticalStackLayout Spacing="12">
+                            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding FilterCategories}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:FilterCategory">
+                                        <VerticalStackLayout Spacing="6" IsVisible="{Binding IsAvailable}">
+                                            <Label Text="{Binding Title}" Style="{StaticResource Caption1Strong}" />
+                                            <shiny:ChipGroup ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}" AllowDeselect="True" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Button Text="{loc:Translate Vocabulary_ClearAllFilters}" Style="{StaticResource SecondaryButton}" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasActiveFilters}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- cleanup panel -->
+                    <local:VocabularyCleanupPanel IsVisible="{Binding ShowCleanupPanel}" />
+
+                    <!-- empty state -->
+                    <VerticalStackLayout Spacing="16" Padding="0,40" IsVisible="{Binding IsEmpty}">
+                        <Label Text="{Binding EmptyText}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                        <Button Text="{loc:Translate Vocabulary_AddFirstWord}" Style="{StaticResource PrimaryButton}" HorizontalOptions="Center" Command="{Binding AddWordCommand}" IsVisible="{Binding HasNoWordsAtAll}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+        </CollectionView>
+
+        <!-- list view: the same header over a sortable DataGrid (the card view above stays the grid view) -->
+        <Grid x:Name="ListHost" RowDefinitions="Auto,*" Margin="16,0,16,8" IsVisible="False">
+            <ContentView x:Name="ListHeaderSlot" />
+            <!-- bulk edit switches the grid to Multiple selection, with its own row check boxes (VocabularyPage.ApplyLayout) -->
+            <shiny:DataGrid x:Name="WordGrid"
+                            Grid.Row="1"
+                            ItemsSource="{Binding Words}"
+                            SelectionMode="Single"
+                            SelectedItem="{Binding GridSelectedItem, Mode=TwoWay}"
+                            SortMode="Multiple"
+                            AllowColumnResize="True"
+                            Striped="True"
+                            Dense="True">
+                <shiny:DataGridColumn x:Name="TermColumn" Title="{loc:Translate Vocabulary_ColumnTerm}" PropertyName="TargetTerm" Width="1.2*" MinWidth="110" />
+                <shiny:DataGridColumn x:Name="MeaningColumn" Title="{loc:Translate Vocabulary_ColumnMeaning}" PropertyName="NativeTerm" Width="1.5*" MinWidth="110" />
+                <shiny:DataGridColumn x:Name="StatusColumn" Title="{loc:Translate Status}" PropertyName="StatusLabel" Width="110">
+                    <shiny:DataGridColumn.CellTemplate>
+                        <DataTemplate x:DataType="shared:VocabularyCardItem">
+                            <shiny:PillView Text="{Binding StatusLabel}" Type="{Binding StatusPill}" HorizontalOptions="Start" VerticalOptions="Center"
+                                            ToolTipProperties.Text="{Binding StatusTooltip}" />
+                        </DataTemplate>
+                    </shiny:DataGridColumn.CellTemplate>
+                </shiny:DataGridColumn>
+                <shiny:DataGridColumn x:Name="MasteryColumn" Title="{loc:Translate Vocabulary_ColumnMastery}" PropertyName="Mastery" DisplayAs="Percent" Decimals="0" NullText="—" Width="90" />
+                <shiny:DataGridColumn x:Name="ResourcesColumn" Title="{loc:Translate Vocabulary_ColumnResources}" PropertyName="Resources" DisplayAs="Number" Decimals="0" Width="110" />
+                <shiny:DataGridColumn x:Name="UpdatedColumn" Title="{loc:Translate Vocabulary_ColumnUpdated}" PropertyName="Updated" DisplayAs="Date" Width="110" />
+            </shiny:DataGrid>
+        </Grid>
+
+        <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

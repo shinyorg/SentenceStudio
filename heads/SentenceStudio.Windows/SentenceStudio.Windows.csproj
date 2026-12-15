@@ -1,0 +1,84 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        The Win32 Skia host. The OS-versioned framework is what gets Shiny.Speech and Shiny.Audio's Windows builds (the
+        WinRT recognizer, voices and audio). It also makes NuGet pick MAUI's WinUI assemblies, written for MAUI's native
+        backend, so _SkiaWindowsPortablePackageAssets (below) swaps those back to the portable net11.0 builds, as the
+        Skia iOS host does for its platform.
+    -->
+    <PropertyGroup>
+        <TargetFramework>$(BaseTargetFramework)-windows10.0.19041.0</TargetFramework>
+        <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+        <!-- A console in Debug, so the backend's log and errors show. -->
+        <OutputType Condition="'$(Configuration)' == 'Debug'">Exe</OutputType>
+        <OutputType Condition="'$(Configuration)' != 'Debug'">WinExe</OutputType>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <AssemblyName>SentenceStudio</AssemblyName>
+        <!-- MAUI's Windows dependencies bring the Windows App SDK's MSIX/MRT build steps; the drawn Win32 host has no
+             WinUI resources to index. -->
+        <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Shiny.DocumentDb.Sqlite" />
+        <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="Shiny.AiConversation.Stores.SqliteDocDb" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.Windows/Platform.Maui.Skia.Windows.csproj" />
+        <ProjectReference Include="$(MauiPlatformsSrc)Platform.Maui.Skia.Windows.Essentials/Platform.Maui.Skia.Windows.Essentials.csproj" />
+    </ItemGroup>
+
+    <!-- Packages whose Windows build targets MAUI's WinUI backend: the drawn host uses their portable builds. -->
+    <ItemGroup>
+        <SkiaWindowsPortablePackage Include="Microsoft.Maui.Core" />
+        <SkiaWindowsPortablePackage Include="Microsoft.Maui.Controls.Core" />
+        <SkiaWindowsPortablePackage Include="Microsoft.Maui.Controls.Xaml" />
+        <SkiaWindowsPortablePackage Include="Microsoft.Maui.Essentials" />
+        <SkiaWindowsPortablePackage Include="Microsoft.Maui.Graphics" />
+        <SkiaWindowsPortablePackage Include="Microsoft.Maui.Graphics.Skia" />
+        <SkiaWindowsPortablePackage Include="Shiny.Maui.Shell" />
+        <SkiaWindowsPortablePackage Include="Shiny.Maui.Shell.ShinyDialogs" />
+        <SkiaWindowsPortablePackage Include="Shiny.Maui.Controls" />
+        <SkiaWindowsPortablePackage Include="Shiny.Maui.Controls.Markdown" />
+        <SkiaWindowsPortablePackage Include="Shiny.AiConversation.Maui" />
+    </ItemGroup>
+
+    <!-- For each package above: the resolved lib/netX-windows* assemblies become the same package's lib/netX ones. -->
+    <Target Name="_SkiaWindowsPortablePackageAssets" AfterTargets="ResolvePackageAssets">
+        <PropertyGroup>
+            <_SkiaWinPortableIds>;@(SkiaWindowsPortablePackage->'%(Identity)'->ToLowerInvariant());</_SkiaWinPortableIds>
+            <_SkiaWinLibPattern>lib[/\\]net(\d+\.\d+)-windows[^/\\]*</_SkiaWinLibPattern>
+        </PropertyGroup>
+        <ItemGroup>
+            <_SkiaWinCompile Include="@(ResolvedCompileFileDefinitions)"
+                             Condition="$(_SkiaWinPortableIds.Contains(';$([System.String]::Copy('%(ResolvedCompileFileDefinitions.NuGetPackageId)').ToLowerInvariant());')) And $([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedCompileFileDefinitions.Identity)', '$(_SkiaWinLibPattern)'))" />
+            <_SkiaWinRuntime Include="@(RuntimeCopyLocalItems)"
+                             Condition="$(_SkiaWinPortableIds.Contains(';$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').ToLowerInvariant());')) And $([System.Text.RegularExpressions.Regex]::IsMatch('%(RuntimeCopyLocalItems.Identity)', '$(_SkiaWinLibPattern)'))" />
+            <_SkiaWinResource Include="@(ResourceCopyLocalItems)"
+                              Condition="$(_SkiaWinPortableIds.Contains(';$([System.String]::Copy('%(ResourceCopyLocalItems.NuGetPackageId)').ToLowerInvariant());')) And $([System.Text.RegularExpressions.Regex]::IsMatch('%(ResourceCopyLocalItems.Identity)', '$(_SkiaWinLibPattern)'))" />
+            <_SkiaWinCompile>
+                <PortablePath>$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '$(_SkiaWinLibPattern)', 'lib/net$1'))</PortablePath>
+            </_SkiaWinCompile>
+            <_SkiaWinRuntime>
+                <PortablePath>$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '$(_SkiaWinLibPattern)', 'lib/net$1'))</PortablePath>
+            </_SkiaWinRuntime>
+            <_SkiaWinResource>
+                <PortablePath>$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '$(_SkiaWinLibPattern)', 'lib/net$1'))</PortablePath>
+            </_SkiaWinResource>
+            <ResolvedCompileFileDefinitions Remove="@(_SkiaWinCompile)" />
+            <RuntimeCopyLocalItems Remove="@(_SkiaWinRuntime)" />
+            <ResourceCopyLocalItems Remove="@(_SkiaWinResource)" />
+            <_SkiaWinPortableCompile Include="@(_SkiaWinCompile->'%(PortablePath)')" />
+            <_SkiaWinPortableRuntime Include="@(_SkiaWinRuntime->'%(PortablePath)')" />
+            <_SkiaWinPortableResource Include="@(_SkiaWinResource->'%(PortablePath)')" />
+            <ResolvedCompileFileDefinitions Include="@(_SkiaWinPortableCompile)" Condition="Exists('%(_SkiaWinPortableCompile.Identity)')" />
+            <RuntimeCopyLocalItems Include="@(_SkiaWinPortableRuntime)" Condition="Exists('%(_SkiaWinPortableRuntime.Identity)')" />
+            <ResourceCopyLocalItems Include="@(_SkiaWinPortableResource)" Condition="Exists('%(_SkiaWinPortableResource.Identity)')" />
+        </ItemGroup>
+    </Target>
+
+    <Import Project="$(MauiPlatformsSrc)Platform.Maui.Skia.Windows/buildTransitive/Platform.Maui.Skia.Windows.targets" />
+
+</Project>

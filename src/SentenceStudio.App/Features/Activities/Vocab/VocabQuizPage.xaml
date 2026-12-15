@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Vocab"
+                        x:Class="SentenceStudio.Features.Activities.Vocab.VocabQuizPage"
+                        x:DataType="local:VocabQuizViewModel"
+                        Title="{loc:Translate Activity_VocabQuiz}"
+                        IsLoading="{Binding IsBusy, Mode=OneWay}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="1" Command="{Binding PickChoiceCommand}" CommandParameter="1" Description="{loc:Translate Shortcuts_PickChoice1}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="2" Command="{Binding PickChoiceCommand}" CommandParameter="2" Description="{loc:Translate Shortcuts_PickChoice2}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="3" Command="{Binding PickChoiceCommand}" CommandParameter="3" Description="{loc:Translate Shortcuts_PickChoice3}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="4" Command="{Binding PickChoiceCommand}" CommandParameter="4" Description="{loc:Translate Shortcuts_PickChoice4}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding AdvanceCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding PlayWordAudioCommand}" Description="{loc:Translate Shortcuts_PlayAudio}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding MoreCommand}" AutomationId="vocab-quiz-more">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static fonts:MaterialSymbolsFont.More_vert}" Size="22"
+                                 Color="{AppThemeBinding Light={StaticResource Text}, Dark={StaticResource TextDark}}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:ShinyContentPage.PageContent>
+        <Grid RowDefinitions="Auto,*,Auto">
+
+            <controls:ActivityTimerView Grid.Row="0" IsActive="{Binding TimerActive}" IsVisible="{Binding TimerActive}"
+                                        Margin="16,8,16,0" HorizontalOptions="End" />
+
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="16,12" Spacing="12" MaximumWidthRequest="720">
+
+                    <!-- launch refused -->
+                    <VerticalStackLayout IsVisible="{Binding HasLaunchError}" Spacing="16" Margin="0,60,0,0">
+                        <Border Style="{StaticResource VocabFeedbackWarning}" MaximumWidthRequest="520">
+                            <HorizontalStackLayout Spacing="8">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Warning}" TextColor="{StaticResource Warning}" />
+                                <Label Style="{StaticResource Body1}" Text="{Binding LaunchError}" LineBreakMode="WordWrap" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </Border>
+                        <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Done}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+
+                    <!-- resume an unfinished run -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowResumePrompt}" Margin="0,60,0,0" MaximumWidthRequest="520" Padding="24">
+                        <VerticalStackLayout Spacing="16">
+                            <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.History}" FontSize="26" />
+                                <Label Style="{StaticResource Title1}" Text="{loc:Translate VocabQuiz_ResumePrompt}" />
+                            </HorizontalStackLayout>
+                            <Border Style="{StaticResource VocabFeedbackWarning}" IsVisible="{Binding ResumeRejected}">
+                                <Label Style="{StaticResource Body2}" Text="{loc:Translate VocabQuiz_ResumeUnavailable}" />
+                            </Border>
+                            <FlexLayout Wrap="Wrap" JustifyContent="Center">
+                                <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate VocabQuiz_Resume}" Command="{Binding ResumePreviousSessionCommand}"
+                                        IsVisible="{Binding CanResume}" Margin="4" />
+                                <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate VocabQuiz_StartFresh}" Command="{Binding StartFreshSessionCommand}" Margin="4" />
+                            </FlexLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- round summary -->
+                    <VerticalStackLayout IsVisible="{Binding ShowSessionSummary}" Spacing="16" Margin="0,24,0,0">
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Fact_check}" FontSize="26" />
+                            <Label Style="{StaticResource Title1}" Text="{loc:Translate VocabQuiz_SessionSummary}" />
+                        </HorizontalStackLayout>
+                        <Border Style="{StaticResource Card}" Padding="20">
+                            <VerticalStackLayout Spacing="12">
+                                <Grid ColumnDefinitions="*,*,*,*">
+                                    <VerticalStackLayout Grid.Column="0">
+                                        <Label Style="{StaticResource ScoreValue}" Text="{Binding CorrectCount}" TextColor="{StaticResource Success}" />
+                                        <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate Common_Correct}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1">
+                                        <Label Style="{StaticResource ScoreValue}" Text="{Binding TotalTurns}" />
+                                        <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate VocabQuiz_Total}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="2">
+                                        <Label Style="{StaticResource ScoreValue}" Text="{Binding WordsMastered}" TextColor="{StaticResource Success}" />
+                                        <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate VocabQuiz_Mastered}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="3">
+                                        <Label Style="{StaticResource ScoreValue}" Text="{Binding RoundsCompleted}" />
+                                        <Label Style="{StaticResource ScoreCaption}" Text="{loc:Translate VocabQuiz_Rounds}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <BoxView Style="{StaticResource Divider}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding SummaryRows}" Spacing="6">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:QuizSummaryRow">
+                                            <HorizontalStackLayout Spacing="8">
+                                                <Label Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="20" SemanticProperties.Description="{Binding Status}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsGood}" Value="True">
+                                                            <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsGood}" Value="False">
+                                                            <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                                <Label Style="{StaticResource Body1Strong}" Text="{Binding Target}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" VerticalOptions="Center" />
+                                                <Label Style="{StaticResource Body1}" Text="→" Opacity="0.6" VerticalOptions="Center" />
+                                                <Label Style="{StaticResource Body1}" Text="{Binding Native}" VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                        <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate VocabQuiz_ContinueQuiz}" Command="{Binding SetupNewRoundCommand}" HorizontalOptions="Center" />
+                        <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Done}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+
+                    <!-- use in a sentence -->
+                    <VerticalStackLayout IsVisible="{Binding ShowSentenceShortcut}" Spacing="12">
+                        <Border Style="{StaticResource Card}" Padding="20">
+                            <VerticalStackLayout Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <VerticalStackLayout Spacing="6">
+                                        <shiny:PillView Text="{loc:Translate VocabQuiz_SentenceShortcut}" Type="Info" HorizontalOptions="Start" />
+                                        <!-- B70: the target word only, no translation while the learner writes with it -->
+                                        <Label Style="{StaticResource Title2}" Text="{Binding SentenceTargetWord}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="{loc:Translate VocabQuiz_ContinueQuiz}" VerticalOptions="Start"
+                                            Command="{Binding ContinueAfterSentenceShortcutCommand}" IsVisible="{Binding ShowSentenceContinue}" IsEnabled="{Binding CanEditSentence}" />
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_Cancel}" VerticalOptions="Start"
+                                            Command="{Binding CancelSentenceShortcutCommand}" IsVisible="{Binding ShowSentenceCancel}" IsEnabled="{Binding CanEditSentence}" />
+                                </Grid>
+                                <Label Style="{StaticResource Body1}" Text="{Binding SentenceInstruction}" />
+                                <Label Style="{StaticResource Body2}" Text="{loc:Translate VocabQuiz_OnlyMeaningful}" Opacity="0.75" />
+                                <Border Style="{StaticResource Card}" Padding="8">
+                                    <Editor Text="{Binding SentenceShortcutInput}" Placeholder="{Binding SentencePlaceholder}" HeightRequest="120"
+                                            IsEnabled="{Binding CanEditSentence}" AutomationId="vocabquiz-sentence-editor" AutoSize="TextChanges" />
+                                </Border>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Style="{StaticResource Caption1}" Text="{loc:Translate VocabQuiz_SeparateMultiple}" VerticalOptions="Center" />
+                                    <Grid Grid.Column="1">
+                                        <Button Style="{StaticResource PrimaryButton}" Text="{Binding SentenceSubmitText}" Command="{Binding SubmitSentenceShortcutCommand}"
+                                                IsEnabled="{Binding CanSubmitSentence}" IsVisible="{Binding CanEditSentence}" />
+                                        <ActivityIndicator IsRunning="{Binding IsSentenceSubmitting}" IsVisible="{Binding IsSentenceSubmitting}" WidthRequest="28" HeightRequest="28" />
+                                    </Grid>
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border IsVisible="{Binding HasSentenceResults}" Style="{StaticResource VocabFeedbackWarning}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding SentenceResultsPositive}" Value="True">
+                                    <Setter Property="Style" Value="{StaticResource VocabFeedbackSuccess}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label Style="{StaticResource Body2}" Text="{Binding SentenceResultsSummary}" />
+                        </Border>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding SentenceResults}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:SentenceResultRow">
+                                    <Border Style="{StaticResource Card}" Padding="14">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <VerticalStackLayout Spacing="4">
+                                                    <Label Style="{StaticResource Caption1}" Text="{Binding UsageExplanation}" IsVisible="{Binding GradeUnavailable}" />
+                                                    <FlexLayout Wrap="Wrap" AlignItems="Center" IsVisible="{Binding IsGraded}">
+                                                        <shiny:PillView Text="{Binding BadgeText}" Type="Warning" Margin="0,0,8,0">
+                                                            <shiny:PillView.Triggers>
+                                                                <DataTrigger TargetType="shiny:PillView" Binding="{Binding UsageCorrect}" Value="True">
+                                                                    <Setter Property="Type" Value="Success" />
+                                                                </DataTrigger>
+                                                            </shiny:PillView.Triggers>
+                                                        </shiny:PillView>
+                                                        <Label Style="{StaticResource Caption1}" Text="{Binding ScoresText}" />
+                                                    </FlexLayout>
+                                                    <Label Style="{StaticResource Body1}" Text="{Binding Sentence}" />
+                                                    <Label Style="{StaticResource Caption1}" IsVisible="{Binding IsGraded}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{loc:Translate VocabQuiz_TargetWordFeedback}" FontAttributes="Bold" />
+                                                                <Span Text=" " />
+                                                                <Span Text="{Binding UsageExplanation}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                    <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasRecommendation}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{loc:Translate Common_Suggested}" FontAttributes="Bold" />
+                                                                <Span Text=" " />
+                                                                <Span Text="{Binding RecommendedSentence}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                </VerticalStackLayout>
+                                                <Label Grid.Column="1" Style="{StaticResource Icon}" Text="{Binding StatusIcon}" FontSize="26" IsVisible="{Binding IsGraded}" TextColor="{StaticResource Warning}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding UsageCorrect}" Value="True">
+                                                            <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </Grid>
+                                            <shiny:Expander IsVisible="{Binding HasDetails}" HeaderText="{loc:Translate Writing_ShowDetails}" HeaderFontSize="13">
+                                                <VerticalStackLayout Spacing="4">
+                                                    <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasAccuracyExplanation}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{loc:Translate Common_Accuracy}" FontAttributes="Bold" />
+                                                                <Span Text=": " FontAttributes="Bold" />
+                                                                <Span Text="{Binding AccuracyExplanation}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                    <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasFluencyExplanation}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{loc:Translate Writing_Fluency}" FontAttributes="Bold" />
+                                                                <Span Text=": " FontAttributes="Bold" />
+                                                                <Span Text="{Binding FluencyExplanation}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                    <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasGrammarNotes}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{loc:Translate Writing_Notes}" FontAttributes="Bold" />
+                                                                <Span Text=" " />
+                                                                <Span Text="{Binding GrammarNotes}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                </VerticalStackLayout>
+                                            </shiny:Expander>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- the question -->
+                    <VerticalStackLayout IsVisible="{Binding ShowQuestion}" Spacing="12" Margin="0,16,0,0">
+                        <Label Style="{StaticResource VocabPrompt}" Text="{Binding PromptHeading}" AutomationId="quiz-prompt" />
+
+                        <HorizontalStackLayout Spacing="12" HorizontalOptions="Center">
+                            <Button Style="{StaticResource VocabRoundIconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Volume_up}"
+                                    Command="{Binding PlayWordAudioCommand}" IsVisible="{Binding ShowAudioButton}" IsEnabled="{Binding CanPlayAudio}"
+                                    SemanticProperties.Description="{loc:Translate VocabWordEdit_PlayAudio}" ToolTipProperties.Text="{loc:Translate VocabWordEdit_PlayAudio}" />
+                            <Button Style="{StaticResource VocabRoundIconButton}" Text="{Binding PhotoToggleIcon}"
+                                    Command="{Binding ToggleMnemonicImageCommand}" IsVisible="{Binding ShowPhotoToggle}" />
+                            <Button Style="{StaticResource VocabRoundIconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Info}" AutomationId="quiz-info-button"
+                                    Command="{Binding ShowInfoCommand}"
+                                    SemanticProperties.Description="{loc:Translate VocabQuiz_LearningDetails}" ToolTipProperties.Text="{loc:Translate VocabQuiz_LearningDetails}" />
+                            <Button Style="{StaticResource VocabRoundIconButton}" Text="{Binding SentenceHintIcon}" AutomationId="quiz-sentence-hint-button"
+                                    Command="{Binding ToggleSentenceHintPanelCommand}" IsVisible="{Binding ShowSentenceHintButton}" />
+                        </HorizontalStackLayout>
+
+                        <!-- the mnemonic photo; a tap opens it full screen (pinch, pan, double-tap zoom) -->
+                        <shiny:ImageViewer IsVisible="{Binding ShowPhoto}" Uri="{Binding PhotoUri}" IsOpen="{Binding IsImageFullscreen, Mode=TwoWay}"
+                                           HeightRequest="160" Aspect="AspectFit" HorizontalOptions="Center" WidthRequest="240"
+                                           AutomationId="quiz-photo-thumbnail" SemanticProperties.Description="{loc:Translate VocabQuiz_EnlargePhoto}" />
+
+                        <Border Style="{StaticResource VocabFeedbackInfo}" IsVisible="{Binding ShowMnemonicText}" MaximumWidthRequest="560">
+                            <Label Style="{StaticResource Body2}" Text="{Binding MnemonicText}" />
+                        </Border>
+
+                        <Border Style="{StaticResource VocabFeedbackInfo}" IsVisible="{Binding ShowSentenceHints}" MaximumWidthRequest="560" AutomationId="quiz-sentence-hint-panel">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Style="{StaticResource Body2Strong}" Text="{loc:Translate VocabQuiz_SampleSentencesLabel}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding SentenceHints}" Spacing="2">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Label Style="{StaticResource Body2}" Text="{Binding ., StringFormat='• {0}'}" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Label Style="{StaticResource Title2}" Text="{Binding CorrectAnswer}" IsVisible="{Binding ShowCorrectAnswer}" HorizontalTextAlignment="Center" />
+
+                        <Border IsVisible="{Binding HasFeedback}" Style="{StaticResource VocabFeedbackDanger}" MaximumWidthRequest="500" WidthRequest="500">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding FeedbackIsCorrect}" Value="True">
+                                    <Setter Property="Style" Value="{StaticResource VocabFeedbackSuccess}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label Style="{StaticResource Body1}" Text="{Binding FeedbackMessage}" HorizontalTextAlignment="Center" />
+                        </Border>
+
+                        <!-- multiple choice -->
+                        <VerticalStackLayout IsVisible="{Binding IsMultipleChoice}" Spacing="8" MaximumWidthRequest="500" WidthRequest="500">
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ChoiceOptions}" Spacing="8" AutomationId="quiz-choices">
+                                <VerticalStackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding RevealChoicesCommand}" />
+                                </VerticalStackLayout.GestureRecognizers>
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:QuizChoiceItem">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Opacity="{Binding Blur}">
+                                            <Button Style="{StaticResource VocabRoundIconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Volume_up}" CornerRadius="10" HeightRequest="56" WidthRequest="56"
+                                                    IsVisible="{Binding ShowAudio}" IsEnabled="{Binding CanPlay}" Command="{Binding PlayCommand}" CommandParameter="{Binding .}"
+                                                    SemanticProperties.Description="{Binding PlayLabel}" />
+                                            <Button Grid.Column="1" Style="{StaticResource VocabChoiceButton}" Text="{Binding DisplayText}" AutomationId="{Binding AutomationId}"
+                                                    InputTransparent="{Binding IsLocked}" Command="{Binding SelectCommand}" CommandParameter="{Binding .}">
+                                                <Button.Triggers>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding State}" Value="{x:Static local:ChoiceState.Selected}">
+                                                        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                                        <Setter Property="BorderWidth" Value="2" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding State}" Value="{x:Static local:ChoiceState.Correct}">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Success}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource Success}" />
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding State}" Value="{x:Static local:ChoiceState.Wrong}">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                </Button.Triggers>
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate NativeVocabQuiz_ShowChoices}" Command="{Binding RevealChoicesCommand}"
+                                    IsVisible="{Binding ChoicesHidden}" HorizontalOptions="Center" AutomationId="quiz-show-choices" />
+                        </VerticalStackLayout>
+
+                        <!-- typed answer -->
+                        <VerticalStackLayout IsVisible="{Binding IsTextMode}" Spacing="12" MaximumWidthRequest="500" WidthRequest="500">
+                            <shiny:TextEntry Text="{Binding UserInput}" Placeholder="{Binding TextPlaceholder}" FontSize="20" IsAutoCompleteEnabled="False"
+                                             IsReadOnly="{Binding InputReadOnly}" ReturnType="Go"
+                                             CompletedCommand="{Binding SubmitTextCommand}" AutomationId="quiz-text-input" />
+                            <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate VocabQuiz_SubmitAnswer}" Command="{Binding SubmitTextCommand}"
+                                    IsVisible="{Binding ShowSubmitText}" IsEnabled="{Binding CanSubmitText}" HorizontalOptions="Center" />
+                        </VerticalStackLayout>
+
+                        <Button Style="{StaticResource PrimaryButton}" Text="{loc:Translate VocabQuiz_Next}" Command="{Binding NextItemCommand}"
+                                IsVisible="{Binding ShowNext}" HorizontalOptions="Center" Margin="0,8,0,0" />
+                        <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate VocabQuiz_IWasCorrect}" Command="{Binding OverrideAsCorrectCommand}"
+                                IsVisible="{Binding ShowOverride}" HorizontalOptions="Center" TextColor="{StaticResource Success}" BorderColor="{StaticResource Success}" />
+                    </VerticalStackLayout>
+
+                    <!-- nothing to practise -->
+                    <VerticalStackLayout IsVisible="{Binding ShowEmpty}" Spacing="16" Margin="0,60,0,0">
+                        <Label Style="{StaticResource Body1}" Text="{loc:Translate VocabQuiz_NoVocab}" HorizontalTextAlignment="Center" Opacity="0.75" />
+                        <Button Style="{StaticResource SecondaryButton}" Text="{loc:Translate Common_GoBack}" Command="{Binding GoBackCommand}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- progress and correct count -->
+            <Border Grid.Row="2" Style="{StaticResource ActivityBar}" IsVisible="{Binding ShowFooter}">
+                <Grid ColumnDefinitions="*,Auto" MaximumWidthRequest="720">
+                    <Label Style="{StaticResource Body1}" Text="{Binding ProgressText}" VerticalOptions="Center" Opacity="0.75" AutomationId="quiz-progress" />
+                    <shiny:PillView Grid.Column="1" Text="{Binding CorrectCountText}" Type="Success" FontSize="14" AutomationId="quiz-correct-count" />
+                </Grid>
+            </Border>
+        </Grid>
+    </shiny:ShinyContentPage.PageContent>
+
+    <shiny:ShinyContentPage.Panels>
+        <!-- Learning Details. #194 anti-cheat: never the target or native term here, only stats and status. -->
+        <shiny:FloatingPanel IsOpen="{Binding IsInfoPanelOpen, Mode=TwoWay}" FitContent="True"
+                             PanelBackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
+            <VerticalStackLayout Padding="20,8,20,28" Spacing="12" AutomationId="quiz-info-panel">
+                <HorizontalStackLayout Spacing="8">
+                    <Label Style="{StaticResource Icon}" Text="{x:Static fonts:MaterialSymbolsFont.Info}" />
+                    <Label Style="{StaticResource Title3}" Text="{loc:Translate VocabQuiz_LearningDetails}" />
+                </HorizontalStackLayout>
+                <shiny:PillView Text="{Binding InfoStatusText}" Type="{Binding InfoStatusType}" HorizontalOptions="Start" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding InfoStats}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:InfoStat">
+                            <VerticalStackLayout WidthRequest="150" Margin="0,0,0,8">
+                                <Label Style="{StaticResource Caption1}" Text="{Binding Label}" />
+                                <Label Style="{StaticResource Body2Strong}" Text="{Binding Value}" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <BoxView Style="{StaticResource Divider}" />
+                <Label Style="{StaticResource Caption1Strong}" Text="{loc:Translate NativeVocabQuiz_Details_SrsSchedule}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding InfoSchedule}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:InfoStat">
+                            <VerticalStackLayout WidthRequest="200" Margin="0,0,0,8">
+                                <Label Style="{StaticResource Caption1}" Text="{Binding Label}" />
+                                <Label Style="{StaticResource Body2Strong}" Text="{Binding Value}" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <BoxView Style="{StaticResource Divider}" />
+                <Label Style="{StaticResource Caption1Strong}" Text="{loc:Translate NativeVocabQuiz_Details_QuizContext}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding InfoContext}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:InfoStat">
+                            <VerticalStackLayout WidthRequest="200" Margin="0,0,0,8">
+                                <Label Style="{StaticResource Caption1}" Text="{Binding Label}" />
+                                <Label Style="{StaticResource Body2Strong}" Text="{Binding Value}" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+        </shiny:FloatingPanel>
+    </shiny:ShinyContentPage.Panels>
+</shiny:ShinyContentPage>

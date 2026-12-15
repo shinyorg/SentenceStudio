@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Dashboard"
+             xmlns:sam="clr-namespace:SentenceStudio.Features.Sam"
+             x:Class="SentenceStudio.Features.Dashboard.DashboardPage"
+             x:DataType="local:DashboardViewModel"
+             Title="{loc:Translate Dashboard_Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Refresh}" Command="{Binding RefreshCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Refresh}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <ToolbarItem Text="{loc:Translate Dashboard_RegeneratePlan}" Order="Secondary" Command="{Binding RegeneratePlanCommand}" />
+        <ToolbarItem Text="{loc:Translate Dashboard_ShowTour}" Order="Secondary" Clicked="OnShowTourClicked" />
+    </ContentPage.ToolbarItems>
+
+    <Grid>
+    <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+
+        <!-- ============ GETTING STARTED (new user) ============ -->
+        <shiny:StateViewState Name="NewUser">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,24" Spacing="12" MaximumWidthRequest="680">
+                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Translate}" Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    <Label Text="{loc:Translate Dashboard_NewUserTitle}" Style="{StaticResource Title1}" HorizontalTextAlignment="Center" />
+                    <Label Text="{loc:Translate Dashboard_NewUserDescription}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" Margin="0,0,0,12" />
+
+                    <Border Style="{StaticResource Card}" Stroke="{StaticResource Danger}" IsVisible="{Binding StarterError, Converter={x:Static local:DashboardConverters.HasText}}">
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Warning}" Style="{StaticResource Icon}" FontSize="18" TextColor="{StaticResource Danger}" />
+                            <Label Text="{Binding StarterError}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <shiny:ShinyFlexLayout Wrap="Wrap" JustifyContent="Center" ColumnSpacing="12" RowSpacing="12" AlignItems="Stretch">
+                        <Border Style="{StaticResource Card}" Padding="24" WidthRequest="{Binding WelcomeCardWidth}" IsVisible="{Binding ShowQuickStartCard}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Rocket_launch}" Style="{StaticResource Icon}" FontSize="32" HorizontalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                <Label Text="{loc:Translate Dashboard_QuickStart}" Style="{StaticResource Title3}" HorizontalTextAlignment="Center" />
+                                <Label Text="{Binding QuickStartDescription}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" Margin="0,0,0,8" />
+                                <shiny:ShinyButton Text="{loc:Translate Dashboard_CreateStarterResource}"
+                                                   BusyText="{loc:Translate Dashboard_SettingUp}"
+                                                   LeftMotionIcon="plus"
+                                                   HorizontalOptions="Center"
+                                                   Command="{Binding CreateStarterResourceCommand}" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Padding="24" WidthRequest="{Binding WelcomeCardWidth}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Edit_note}" Style="{StaticResource Icon}" FontSize="32" HorizontalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                <Label Text="{loc:Translate Dashboard_CreateYourOwn}" Style="{StaticResource Title3}" HorizontalTextAlignment="Center" />
+                                <Label Text="{loc:Translate Dashboard_CreateYourOwnDescription}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" Margin="0,0,0,8" />
+                                <shiny:ShinyButton Text="{loc:Translate Dashboard_AddAResource}"
+                                                   Appearance="Outlined"
+                                                   LeftMotionIcon="arrow-right"
+                                                   HorizontalOptions="Center"
+                                                   Command="{Binding AddResourceCommand}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </shiny:ShinyFlexLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+
+        <!-- ============ DASHBOARD ============ -->
+        <shiny:StateViewState Name="Dashboard">
+            <ScrollView>
+                <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="1000">
+
+                    <Label Text="{Binding WelcomeMessage}" Style="{StaticResource Title1}"
+                           IsVisible="{Binding WelcomeMessage, Converter={x:Static local:DashboardConverters.HasText}}" />
+
+                    <!-- mode switcher -->
+                    <shiny:ButtonGroup x:Name="ModeSwitch" SelectionMode="Single" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" HorizontalOptions="Fill">
+                        <shiny:ShinyButton Text="{loc:Translate Dashboard_TodaysPlan}" LeftMotionIcon="calendar" HorizontalOptions="Fill" />
+                        <shiny:ShinyButton Text="{loc:Translate Dashboard_ChooseMyOwn}" LeftMotionIcon="filter" HorizontalOptions="Fill" />
+                    </shiny:ButtonGroup>
+
+                    <!-- ============ TODAY'S PLAN ============ -->
+                    <shiny:StateView CurrentState="{Binding PlanState}" IsVisible="{Binding IsPlanMode}" Transition="Fade">
+                        <shiny:StateViewState Name="Loading">
+                            <VerticalStackLayout Spacing="12">
+                                <shiny:SkeletonView HeightRequest="60" CornerRadius="12" />
+                                <shiny:SkeletonView HeightRequest="72" CornerRadius="12" />
+                                <shiny:SkeletonView HeightRequest="72" CornerRadius="12" />
+                            </VerticalStackLayout>
+                        </shiny:StateViewState>
+
+                        <shiny:StateViewState Name="NoPlan">
+                            <Border Style="{StaticResource Card}" Padding="24">
+                                <VerticalStackLayout Spacing="12">
+                                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Calendar_add_on}" Style="{StaticResource Icon}" FontSize="40" HorizontalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                                    <Label Text="{loc:Translate Dashboard_NoPlanYet}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                                    <Border Style="{StaticResource Card}" Stroke="{StaticResource Warning}" Padding="12"
+                                            IsVisible="{Binding PlanError, Converter={x:Static local:DashboardConverters.HasText}}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Warning}" Style="{StaticResource Icon}" FontSize="18" TextColor="{StaticResource Warning}" />
+                                            <Label Grid.Column="1" Text="{Binding PlanError}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <shiny:ShinyButton Text="{loc:Translate Dashboard_GeneratePlan}" LeftMotionIcon="lightning" HorizontalOptions="Center"
+                                                       Command="{Binding GeneratePlanCommand}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </shiny:StateViewState>
+
+                        <shiny:StateViewState Name="Plan">
+                            <VerticalStackLayout Spacing="12">
+                                <!-- streak -->
+                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasStreak}">
+                                    <shiny:PillView Text="{Binding StreakText}" Type="Warning" FontSize="14" FontAttributes="Bold" />
+                                    <Label Text="{Binding BestStreakText}" Style="{StaticResource Caption1}" VerticalOptions="Center" IsVisible="{Binding HasBestStreak}" />
+                                </HorizontalStackLayout>
+
+                                <!-- progress summary: a ring of minutes done out of today's target -->
+                                <Border x:Name="ProgressCard" Style="{StaticResource Card}" Padding="12,8">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+<Grid WidthRequest="96" HeightRequest="96">
+                                            <shiny:Gauge Minimum="0"
+                                                         Maximum="{Binding MinutesTarget}"
+                                                         Value="{Binding MinutesDone}"
+                                                         StartAngle="-150" SweepAngle="300"
+                                                         NeedleStyle="None"
+                                                         ShowTicks="False" ShowTickLabels="False" ShowReadout="False"
+                                                         TrackThickness="8"
+                                                         ValueArcColor="{StaticResource Success}"
+                                                         TrackColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}"
+                                                         WidthRequest="96" HeightRequest="96" />
+                                            <!-- the readout in the app's type scale, centred in the ring -->
+                                            <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="0">
+                                                <Label Text="{Binding MinutesDone}" Style="{StaticResource Title2}" HorizontalTextAlignment="Center" />
+                                                <Label Text="{Binding MinutesOfTargetText}" Style="{StaticResource Caption2}" HorizontalTextAlignment="Center" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                            <Label Text="{loc:Translate Dashboard_TodaysProgress}" Style="{StaticResource Body1Strong}" />
+                                            <Label Text="{Binding ProgressCountsText}" Style="{StaticResource Caption1}" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                </Border>
+
+                                <!-- plan narrative -->
+                                <Border Style="{StaticResource Card}" Padding="0" IsVisible="{Binding HasNarrative}">
+                                    <shiny:Expander IsExpanded="{Binding IsNarrativeExpanded, Mode=TwoWay}" BorderThickness="0" HeaderPadding="16,12" ContentPadding="16,0,16,16">
+                                        <shiny:Expander.Header>
+                                            <HorizontalStackLayout Spacing="8">
+                                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Lightbulb}" Style="{StaticResource Icon}" FontSize="20"
+                                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                                <Label Text="{loc:Translate Dashboard_TodaysInsight}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+                                        </shiny:Expander.Header>
+
+                                        <VerticalStackLayout Spacing="12">
+                                            <Label Text="{Binding NarrativeStory}" Style="{StaticResource Body2}" />
+
+                                            <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="16" RowSpacing="8" IsVisible="{Binding HasNarrativeResources}"
+                                                                   BindableLayout.ItemsSource="{Binding NarrativeResources}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="local:NarrativeResourceModel">
+                                                        <VerticalStackLayout Spacing="2">
+                                                            <VerticalStackLayout.GestureRecognizers>
+                                                                <TapGestureRecognizer Command="{Binding OpenResourceCommand, Source={RelativeSource AncestorType={x:Type local:DashboardViewModel}}}" CommandParameter="{Binding .}" />
+                                                            </VerticalStackLayout.GestureRecognizers>
+                                                            <HorizontalStackLayout Spacing="4">
+                                                                <Label Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="16"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                                                <Label Text="{Binding Title}" Style="{StaticResource Body2Strong}" VerticalOptions="Center"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                                            </HorizontalStackLayout>
+                                                            <Label Text="{Binding Reason}" Style="{StaticResource Caption1}" Margin="20,0,0,0" />
+                                                        </VerticalStackLayout>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </shiny:ShinyFlexLayout>
+
+                                            <!-- vocabulary insight -->
+                                            <VerticalStackLayout Spacing="8" IsVisible="{Binding HasVocabInsight}">
+                                                <BoxView Style="{StaticResource Divider}" />
+                                                <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="16" RowSpacing="6" AlignItems="Center">
+                                                    <HorizontalStackLayout Spacing="4">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Star}" Style="{StaticResource Icon}" FontSize="16" TextColor="{StaticResource Warning}" />
+                                                        <Label Text="{Binding InsightNewText}" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                    <HorizontalStackLayout Spacing="4">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Sync}" Style="{StaticResource Icon}" FontSize="16"
+                                                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                                        <Label Text="{Binding InsightReviewText}" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                    <HorizontalStackLayout Spacing="4">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Checklist}" Style="{StaticResource Icon}" FontSize="16" />
+                                                        <Label Text="{Binding InsightTotalDueText}" Style="{StaticResource Caption1Strong}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                    <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasMastery}">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Trending_up}" Style="{StaticResource Icon}" FontSize="16" TextColor="{StaticResource Success}" />
+                                                        <Label Text="{Binding MasteryText}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                </shiny:ShinyFlexLayout>
+
+                                                <shiny:ShinyButton Text="Preview plan vocabulary" Appearance="Outlined" LeftMotionIcon="book" HorizontalOptions="Start"
+                                                                   IsVisible="{Binding HasPreviewWords}" Command="{Binding OpenFlashcardsCommand}" />
+
+                                                <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="6" RowSpacing="6" AlignItems="Center" IsVisible="{Binding HasStrugglingTags}">
+                                                    <HorizontalStackLayout Spacing="4">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Warning}" Style="{StaticResource Icon}" FontSize="14" />
+                                                        <Label Text="{loc:Translate Dashboard_StrugglingWith}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                    <HorizontalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding StrugglingTags}">
+                                                        <BindableLayout.ItemTemplate>
+                                                            <DataTemplate x:DataType="local:TagChip">
+                                                                <shiny:PillView Text="{Binding Text}" Type="{Binding Type}" />
+                                                            </DataTemplate>
+                                                        </BindableLayout.ItemTemplate>
+                                                    </HorizontalStackLayout>
+                                                </shiny:ShinyFlexLayout>
+
+                                                <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="6" RowSpacing="6" AlignItems="Center" IsVisible="{Binding HasNewTags}">
+                                                    <HorizontalStackLayout Spacing="4">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Stars}" Style="{StaticResource Icon}" FontSize="14" />
+                                                        <Label Text="{loc:Translate Dashboard_NewToYou}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                    <HorizontalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding NewTags}">
+                                                        <BindableLayout.ItemTemplate>
+                                                            <DataTemplate x:DataType="local:TagChip">
+                                                                <shiny:PillView Text="{Binding Text}" Type="{Binding Type}" />
+                                                            </DataTemplate>
+                                                        </BindableLayout.ItemTemplate>
+                                                    </HorizontalStackLayout>
+                                                </shiny:ShinyFlexLayout>
+
+                                                <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="6" RowSpacing="6" IsVisible="{Binding HasOkTags}"
+                                                                       BindableLayout.ItemsSource="{Binding OkTags}">
+                                                    <BindableLayout.ItemTemplate>
+                                                        <DataTemplate x:DataType="local:TagChip">
+                                                            <shiny:PillView Text="{Binding Text}" Type="{Binding Type}" />
+                                                        </DataTemplate>
+                                                    </BindableLayout.ItemTemplate>
+                                                </shiny:ShinyFlexLayout>
+
+                                                <Border Style="{StaticResource Card}" Padding="10" IsVisible="{Binding HasPatternInsight}"
+                                                        BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Lightbulb}" Style="{StaticResource Icon}" FontSize="16" />
+                                                        <Label Grid.Column="1" Text="{Binding PatternInsight}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                                    </Grid>
+                                                </Border>
+
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasSampleWords}">
+                                                    <Label Text="{Binding SampleWordsGlyph}" Style="{StaticResource Icon}" FontSize="14" />
+                                                    <Label Grid.Column="1" Text="{Binding SampleWordsText}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                                </Grid>
+                                            </VerticalStackLayout>
+
+                                            <!-- focus areas -->
+                                            <VerticalStackLayout Spacing="6" IsVisible="{Binding HasFocusAreas}">
+                                                <BoxView Style="{StaticResource Divider}" />
+                                                <HorizontalStackLayout Spacing="6">
+                                                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Track_changes}" Style="{StaticResource Icon}" FontSize="16" />
+                                                    <Label Text="{loc:Translate Dashboard_FocusAreas}" Style="{StaticResource Body2Strong}" VerticalOptions="Center" />
+                                                </HorizontalStackLayout>
+                                                <VerticalStackLayout Spacing="4" Padding="12,0,0,0" BindableLayout.ItemsSource="{Binding FocusAreas}">
+                                                    <BindableLayout.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <Label Text="{Binding ., StringFormat='•  {0}'}" Style="{StaticResource Caption1}" />
+                                                        </DataTemplate>
+                                                    </BindableLayout.ItemTemplate>
+                                                </VerticalStackLayout>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </shiny:Expander>
+                                </Border>
+
+                                <!-- fallback: the rationale of plans made before narratives -->
+                                <Border Style="{StaticResource Card}" IsVisible="{Binding HasRationale}">
+                                    <VerticalStackLayout Spacing="6">
+                                        <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasRationaleResources}">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Book}" Style="{StaticResource Icon}" FontSize="14" />
+                                            <Label Text="{Binding RationaleResources}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                        <Label Text="{Binding RationaleText}" Style="{StaticResource Caption1}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <!-- plan items -->
+                                <VerticalStackLayout x:Name="PlanItemsList" Spacing="8" BindableLayout.ItemsSource="{Binding PlanItems}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:PlanItemModel">
+                                            <Border Style="{StaticResource Card}" Opacity="{Binding Opacity}">
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding LaunchPlanItemCommand, Source={RelativeSource AncestorType={x:Type local:DashboardViewModel}}}" CommandParameter="{Binding .}" />
+                                                </Border.GestureRecognizers>
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                                    <Label Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="26" TextColor="{Binding GlyphColor}" />
+                                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                        <Label Text="{Binding Label}" Style="{StaticResource Body1Strong}" TextDecorations="{Binding Decorations}" />
+                                                        <Label Text="{Binding Subtitle}" Style="{StaticResource Caption1}" />
+                                                        <shiny:ProgressBar Value="{Binding Progress}" TrackHeight="4" CornerRadius="2" Margin="0,4,0,0"
+                                                                           IsVisible="{Binding ShowProgress}"
+                                                                           BarColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                                                           TrackColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+                                                    </VerticalStackLayout>
+                                                    <Label Grid.Column="2" Text="{x:Static fonts:MaterialSymbolsFont.Chevron_right}" Style="{StaticResource Icon}"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </shiny:StateViewState>
+                    </shiny:StateView>
+
+                    <!-- ============ CHOOSE MY OWN ============ -->
+                    <VerticalStackLayout Spacing="12" IsVisible="{Binding IsChooseMode}">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{loc:Translate Dashboard_LearningResourcesLabel}" Style="{StaticResource Body2Strong}" />
+                                <shiny:ChipGroup ItemsSource="{Binding Resources}"
+                                                 SelectionMode="Multiple"
+                                                 SelectedItems="{Binding SelectedResources}"
+                                                 DisplayMemberPath="Title" />
+                                <Label Text="{loc:Translate Dashboard_SkillProfileLabel}" Style="{StaticResource Body2Strong}" Margin="0,8,0,0" />
+                                <shiny:ChipGroup ItemsSource="{Binding Skills}"
+                                                 SelectionMode="Single"
+                                                 AllowDeselect="True"
+                                                 SelectedItem="{Binding SelectedSkill, Mode=TwoWay}"
+                                                 DisplayMemberPath="Title" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{loc:Translate Dashboard_Activities}" Style="{StaticResource Title2}" VerticalOptions="Center" />
+                            <shiny:ShinyButton Grid.Column="1" Text="{Binding SeeAllText}" Appearance="Outlined" IsVisible="{Binding IsNarrow}"
+                                               Command="{Binding ToggleActivitiesExpandedCommand}" />
+                        </Grid>
+
+                        <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="12" RowSpacing="12" BindableLayout.ItemsSource="{Binding Activities}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:ActivityTile">
+                                    <Border Style="{StaticResource Card}" Padding="16" MinimumHeightRequest="110"
+                                            WidthRequest="{Binding ActivityTileWidth, Source={RelativeSource AncestorType={x:Type local:DashboardViewModel}}}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding NavigateToActivityCommand, Source={RelativeSource AncestorType={x:Type local:DashboardViewModel}}}" CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                                            <Label Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="32" HorizontalOptions="Center" />
+                                            <Label Text="{Binding Label}" Style="{StaticResource Body1Strong}" HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </shiny:ShinyFlexLayout>
+                    </VerticalStackLayout>
+
+                    <!-- ============ VOCABULARY STATS ============ -->
+                    <Label Text="{loc:Translate Dashboard_VocabularyHeader}" Style="{StaticResource Title2}" Margin="0,8,0,0" />
+                    <shiny:StateView x:Name="VocabStats" CurrentState="{Binding VocabState}">
+                        <shiny:StateViewState Name="Loading">
+                            <shiny:SkeletonView HeightRequest="90" CornerRadius="12" />
+                        </shiny:StateViewState>
+                        <shiny:StateViewState Name="Empty">
+                            <Border Style="{StaticResource Card}" Padding="24">
+                                <Label Text="{loc:Translate Dashboard_NoVocabData}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </shiny:StateViewState>
+                        <shiny:StateViewState Name="Stats">
+                            <VerticalStackLayout Spacing="12">
+                                <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="12" RowSpacing="12">
+                                    <Border Style="{StaticResource Card}" WidthRequest="{Binding StatTileWidth}" ToolTipProperties.Text="{loc:Translate Dashboard_VocabNewTooltip}">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding VocabNew}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                            <Label Text="{loc:Translate Dashboard_VocabNew}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                    <Border Style="{StaticResource Card}" WidthRequest="{Binding StatTileWidth}">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding VocabLearning}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" TextColor="{StaticResource Warning}" />
+                                            <Label Text="{loc:Translate Dashboard_VocabLearning}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                    <Border Style="{StaticResource Card}" WidthRequest="{Binding StatTileWidth}">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding VocabReview}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" TextColor="{StaticResource Warning}" />
+                                            <Label Text="{loc:Translate Dashboard_VocabReview}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                    <Border Style="{StaticResource Card}" WidthRequest="{Binding StatTileWidth}">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding VocabKnown}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" TextColor="{StaticResource Success}" />
+                                            <Label Text="{loc:Translate Dashboard_VocabKnown}" Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </shiny:ShinyFlexLayout>
+
+                                <Border Style="{StaticResource Card}" IsVisible="{Binding HasVocabTotal}">
+                                    <shiny:ShinyFlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" ColumnSpacing="12" RowSpacing="4">
+                                        <Label Style="{StaticResource Body1}">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{loc:Translate Dashboard_TotalWordsLabel}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding VocabTotal}" FontAttributes="Bold" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                        <Label Style="{StaticResource Body2}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{loc:Translate Dashboard_WeeklyAccuracyLabel}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding WeeklyAccuracyText}" FontAttributes="Bold" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                    </shiny:ShinyFlexLayout>
+                                </Border>
+                            </VerticalStackLayout>
+                        </shiny:StateViewState>
+                    </shiny:StateView>
+
+                    <!-- ============ NUMBERS INSIGHTS ============ -->
+                    <HorizontalStackLayout Spacing="8" Margin="0,8,0,0">
+                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Pin}" Style="{StaticResource Icon}" FontSize="24" />
+                        <Label Text="Numbers — Mastery" Style="{StaticResource Title2}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <shiny:StateView CurrentState="{Binding NumbersState}">
+                        <shiny:StateViewState Name="Loading">
+                            <shiny:SkeletonView HeightRequest="90" CornerRadius="12" />
+                        </shiny:StateViewState>
+                        <shiny:StateViewState Name="Empty">
+                            <Border Style="{StaticResource Card}" Padding="24">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="Start mastering Korean numbers" Style="{StaticResource Title3}" HorizontalTextAlignment="Center" />
+                                    <Label Text="Your first session unlocks Time, Age, and Counting practice." Style="{StaticResource Caption1}" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </shiny:StateViewState>
+                        <shiny:StateViewState Name="Stats">
+                            <shiny:ShinyFlexLayout Wrap="Wrap" ColumnSpacing="12" RowSpacing="12" BindableLayout.ItemsSource="{Binding NumberStats}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="local:NumberStatModel">
+                                        <Border Style="{StaticResource Card}"
+                                                WidthRequest="{Binding NumberTileWidth, Source={RelativeSource AncestorType={x:Type local:DashboardViewModel}}}">
+                                            <VerticalStackLayout Spacing="8">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                                    <Label Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="18" />
+                                                    <Label Grid.Column="1" Text="{Binding ContextCode}" Style="{StaticResource Body2Strong}" VerticalOptions="Center" />
+                                                    <shiny:PillView Grid.Column="2" Text="{Binding DueText}" Type="Warning" IsVisible="{Binding HasDue}" />
+                                                </Grid>
+                                                <shiny:ProgressBar Value="{Binding MasteryPercentage}" TrackHeight="8" CornerRadius="4" BarColor="{StaticResource Success}"
+                                                                   TrackColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+                                                <Label Text="{Binding CorrectText}" Style="{StaticResource Caption1}" />
+                                            </VerticalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </shiny:ShinyFlexLayout>
+                        </shiny:StateViewState>
+                    </shiny:StateView>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+
+    <!-- Sam, the floating assistant: touches pass through except on its button and open panel -->
+    <sam:SamView x:Name="SamAssistant" ScreenName="Dashboard" />
+
+    <!--
+        First-run tour, once per learner after onboarding: the page starts it when the dashboard has loaded
+        (DashboardPage.TryStartTour), and the overflow menu's "Show the tour again" restarts it.
+        Sam's step targets the Fab inside SamView, so its Target is set in code.
+    -->
+    <shiny:Walkthrough x:Name="Tour"
+                       RememberRunKey="dashboard-tour-v1"
+                       AutoStart="False"
+                       NextText="{loc:Translate Common_Next}"
+                       BackText="{loc:Translate Common_Back}"
+                       SkipText="{loc:Translate Dashboard_TourSkip}"
+                       FinishText="{loc:Translate Common_Done}">
+        <shiny:WalkthroughStep Name="Mode" Target="{x:Reference ModeSwitch}"
+                               Title="{loc:Translate Dashboard_TourModeTitle}"
+                               Text="{loc:Translate Dashboard_TourModeText}"
+                               Placement="Bottom" />
+        <shiny:WalkthroughStep Name="Progress" Target="{x:Reference ProgressCard}"
+                               Title="{loc:Translate Dashboard_TodaysProgress}"
+                               Text="{loc:Translate Dashboard_TourProgressText}"
+                               IsVisible="{Binding IsPlanShown}" />
+        <shiny:WalkthroughStep Name="Plan" Target="{x:Reference PlanItemsList}"
+                               Title="{loc:Translate Dashboard_TourPlanTitle}"
+                               Text="{loc:Translate Dashboard_TourPlanText}"
+                               IsVisible="{Binding IsPlanShown}" />
+        <shiny:WalkthroughStep Name="Vocabulary" Target="{x:Reference VocabStats}"
+                               Title="{loc:Translate Dashboard_VocabularyHeader}"
+                               Text="{loc:Translate Dashboard_TourVocabText}" />
+        <shiny:WalkthroughStep x:Name="SamStep" Name="Sam"
+                               Title="{loc:Translate Dashboard_TourSamTitle}"
+                               Text="{loc:Translate Dashboard_TourSamText}"
+                               Highlight="Circle" />
+    </shiny:Walkthrough>
+    </Grid>
+</ContentPage>

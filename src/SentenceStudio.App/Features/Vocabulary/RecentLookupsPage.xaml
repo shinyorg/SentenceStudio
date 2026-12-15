@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Vocabulary"
+             x:Class="SentenceStudio.Features.Vocabulary.RecentLookupsPage"
+             x:DataType="local:RecentLookupsViewModel"
+             Title="{loc:Translate Lookups_Title}">
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" SemanticProperties.Description="{loc:Translate Common_Loading}" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Status">
+            <VerticalStackLayout Spacing="12" Padding="16" MaximumWidthRequest="720">
+                <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="{StaticResource Danger}">
+                    <Label Text="{Binding StatusText}" Style="{StaticResource Body2}" TextColor="{StaticResource OnPrimary}" />
+                </Border>
+                <Button Text="{loc:Translate Common_Retry}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" Command="{Binding LoadCommand}" IsVisible="{Binding CanRetry}" />
+            </VerticalStackLayout>
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Empty">
+            <Label Text="{loc:Translate Lookups_Empty}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="32" />
+        </shiny:StateViewState>
+
+        <shiny:StateViewState Name="Content">
+            <CollectionView ItemsSource="{Binding Lookups}" SelectionMode="None" Margin="16,0" MaximumWidthRequest="960">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.Header>
+                    <BoxView HeightRequest="8" Color="Transparent" />
+                </CollectionView.Header>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:LookupRow">
+                        <Border Style="{StaticResource Card}" Padding="14">
+                            <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Start">
+                                <VerticalStackLayout FlexLayout.Grow="1" FlexLayout.Basis="240" Spacing="2" Margin="0,0,12,6">
+                                    <Label Text="{Binding Text}" Style="{StaticResource Body1Strong}" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding Translation}" Style="{StaticResource Body2}" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding SourceLine}" Style="{StaticResource Caption1}" />
+                                </VerticalStackLayout>
+                                <Grid>
+                                    <Button Text="{loc:Translate Lookups_AddToVocabulary}" Style="{StaticResource SecondaryButton}" Padding="12,6"
+                                            Command="{Binding AddCommand, Source={RelativeSource AncestorType={x:Type local:RecentLookupsViewModel}}}" CommandParameter="{Binding .}"
+                                            IsEnabled="{Binding CanAdd}" />
+                                    <ActivityIndicator IsRunning="{Binding IsAdding}" IsVisible="{Binding IsAdding}" HeightRequest="18" WidthRequest="18" />
+                                </Grid>
+                            </FlexLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</ContentPage>

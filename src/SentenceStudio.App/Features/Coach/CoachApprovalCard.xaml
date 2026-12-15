@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The coach's confirmation card (the original CoachSuggestionCard / SamWriteCard / CoachActivityLaunchCard in one):
+    whatever the coach is waiting on the learner for, with Apply / Not now. Hidden when nothing is pending.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Coach"
+             x:Class="SentenceStudio.Features.Coach.CoachApprovalCard"
+             x:DataType="local:CoachApprovalCardModel"
+             IsVisible="{Binding IsVisible}">
+
+    <Border Style="{StaticResource CardElevated}" Margin="12,6" Padding="14">
+        <VerticalStackLayout Spacing="6">
+            <HorizontalStackLayout Spacing="8">
+                <Label Style="{StaticResource Icon}" FontSize="20" Text="{Binding Icon}"
+                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                <Label Style="{StaticResource Caption1Strong}" Text="{Binding Title}" VerticalTextAlignment="Center" />
+            </HorizontalStackLayout>
+            <Label Style="{StaticResource Body2Strong}" Text="{Binding Summary}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Lines}" Spacing="2">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Label Style="{StaticResource Body2}" Text="{Binding .}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Label Style="{StaticResource Caption1}" Text="{Binding Notice}" IsVisible="{Binding HasNotice}" />
+            <Label Style="{StaticResource Caption1}" Text="{Binding CountdownText}" IsVisible="{Binding HasCountdown}" />
+            <HorizontalStackLayout Spacing="8" Margin="0,6,0,0">
+                <Button Style="{StaticResource PrimaryButton}" Text="{Binding AcceptText}" Command="{Binding AcceptCommand}" />
+                <Button Style="{StaticResource SecondaryButton}" Text="{Binding DeclineText}" Command="{Binding DeclineCommand}" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

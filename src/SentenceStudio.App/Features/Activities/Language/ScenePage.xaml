@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+                        x:Class="SentenceStudio.Features.Activities.Language.ScenePage"
+                        x:DataType="local:SceneViewModel"
+                        x:Name="Page"
+                        Title="{loc:Translate Activity_DescribeScene}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Scene_ImageGallery}" Command="{Binding OpenGalleryCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Photo_library}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate Scene_LoadingScene}" Style="{StaticResource Body1}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="AiNotConfigured">
+                <controls:AiNotConfiguredView VerticalOptions="Center" />
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="NoScene">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12" Padding="24">
+                    <Label Text="{x:Static fonts:MaterialSymbolsFont.Photo_library}" Style="{StaticResource Icon}" FontSize="48" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate Scene_NoSceneImages}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Scene_BrowseGallery}" LeftMotionIcon="image" HorizontalOptions="Center" Command="{Binding OpenGalleryCommand}" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <controls:ActivityTimerView Grid.Row="0" Margin="16,8,16,0" IsActive="{Binding ShowTimer}" TargetMinutes="{Binding TimerMinutes}" IsVisible="{Binding ShowTimer}" />
+
+                    <ScrollView Grid.Row="1">
+                        <!-- side by side on a wide window, stacked on a phone -->
+                        <shiny:ShinyFlexLayout Direction="Row" Wrap="Wrap" AlignItems="Start" ColumnSpacing="16" RowSpacing="16" Padding="16">
+                            <Border Style="{StaticResource Card}" Padding="8" shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="340">
+                                <shiny:ShinyImage Uri="{Binding ImageUrl}" Aspect="AspectFit" HeightRequest="380"
+                                                  SemanticProperties.Description="{loc:Translate NativeScene_SceneImage}" />
+                            </Border>
+
+                            <VerticalStackLayout Spacing="8" shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="340">
+                                <Label Text="{loc:Translate Scene_Results}" Style="{StaticResource Title3}" />
+                                <Label Text="{loc:Translate Scene_SubmitDescription}" Style="{StaticResource Body2}" IsVisible="{Binding HasNoResults}" />
+                                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Results}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:SceneResult">
+                                            <Border Style="{StaticResource Card}" Padding="12">
+                                                <VerticalStackLayout Spacing="4">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <Label Text="{Binding Answer}" Style="{StaticResource Body1Strong}" />
+                                                        <shiny:PillView Grid.Column="1" Text="{Binding AccuracyText}" Type="{Binding AccuracyType}" VerticalOptions="Start" />
+                                                    </Grid>
+                                                    <Label Text="{Binding AccuracyExplanation}" Style="{StaticResource Caption1}" IsVisible="{Binding HasAccuracyExplanation}" />
+                                                    <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasRecommendedSentence}">
+                                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Lightbulb}" Style="{StaticResource Icon}" FontSize="16" TextColor="{StaticResource Success}" />
+                                                        <Label Text="{Binding RecommendedSentence}" Style="{StaticResource Caption1}" TextColor="{StaticResource Success}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                    <shiny:Expander HeaderText="{loc:Translate NativeScene_More}">
+                                                        <VerticalStackLayout Spacing="2" Padding="0,4,0,0">
+                                                            <Label Text="{Binding FluencyText}" Style="{StaticResource Caption1}" IsVisible="{Binding HasFluency}" />
+                                                            <Label Text="{Binding FluencyExplanation}" Style="{StaticResource Caption1}" IsVisible="{Binding HasFluencyExplanation}" />
+                                                            <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasGrammarNotes}">
+                                                                <Label Text="{x:Static fonts:MaterialSymbolsFont.Edit}" Style="{StaticResource Icon}" FontSize="14" />
+                                                                <Label Text="{Binding GrammarNotes}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                                            </HorizontalStackLayout>
+                                                        </VerticalStackLayout>
+                                                    </shiny:Expander>
+                                                </VerticalStackLayout>
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </shiny:ShinyFlexLayout>
+                    </ScrollView>
+
+                    <!-- input: describe, new scene, grade -->
+                    <Border Grid.Row="2" Style="{StaticResource ActivityBar}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <shiny:TextEntry Text="{Binding UserInput, Mode=TwoWay}" Placeholder="{loc:Translate Scene_DescribeWhatYouSee}"
+                                             ReturnType="Send" CompletedCommand="{Binding SubmitDescriptionCommand}" />
+                            <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Refresh}"
+                                    Command="{Binding LoadNewSceneCommand}" SemanticProperties.Description="{loc:Translate Scene_LoadingScene}" />
+                            <shiny:ShinyButton Grid.Column="2" LeftMotionIcon="send" ContentPadding="10" CornerRadius="22" AutoBusy="False"
+                                               IsBusy="{Binding IsGrading}" Command="{Binding SubmitDescriptionCommand}"
+                                               SemanticProperties.Description="{loc:Translate Writing_Grade}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+
+    <shiny:ShinyContentPage.Panels>
+        <!-- image gallery -->
+        <shiny:FloatingPanel IsOpen="{Binding IsGalleryOpen, Mode=TwoWay}" IsContentScrollEnabled="False">
+            <shiny:FloatingPanel.Detents>
+                <x:Static Member="shiny:DetentValue.ThreeQuarters" />
+                <x:Static Member="shiny:DetentValue.Full" />
+            </shiny:FloatingPanel.Detents>
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Padding="16,4,16,16">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                    <Label Text="{loc:Translate Scene_ImageGallery}" Style="{StaticResource Title2}" VerticalOptions="Center" />
+                    <shiny:ShinyButton Grid.Column="1" Text="{Binding DeleteText}" Type="Critical" LeftMotionIcon="trash"
+                                       IsVisible="{Binding IsSelecting}" IsEnabled="{Binding CanDelete}" Command="{Binding DeleteSelectedImagesCommand}" />
+                    <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Checklist}"
+                            Command="{Binding ToggleSelectModeCommand}" SemanticProperties.Description="{loc:Translate NativeScene_SelectMultiple}" />
+                    <Button Grid.Column="3" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Close}"
+                            Command="{Binding CloseGalleryCommand}" SemanticProperties.Description="{loc:Translate Common_Cancel}" />
+                </Grid>
+
+                <VerticalStackLayout Grid.Row="1" Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <shiny:TextEntry Text="{Binding NewImageUrl, Mode=TwoWay}" Placeholder="{loc:Translate Scene_PasteImageURL}" Keyboard="Url"
+                                         CompletedCommand="{Binding AddImageCommand}" />
+                        <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate Scene_AddImage}" LeftMotionIcon="plus" Command="{Binding AddImageCommand}" />
+                    </Grid>
+
+                    <!-- or a photo from the library or camera: picked one at a time, stored, then the picker empties again -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding CanPickPhotos}">
+                        <shiny:MediaPickerButton Photos="{Binding PickedPhotos}"
+                                                 PhotosChangedCommand="{Binding PhotoPickedCommand}"
+                                                 AllowGallery="True"
+                                                 AllowCamera="{Binding CanCapturePhoto}"
+                                                 MaxPhotos="1"
+                                                 ShowAsCarouselInView="False"
+                                                 OutputFormat="Jpeg"
+                                                 CompressionQuality="85"
+                                                 MaxImageDimension="1600"
+                                                 UseFeedback="False"
+                                                 IsEnabled="{Binding IsNotSavingPhoto}"
+                                                 GalleryActionText="{loc:Translate Scene_ChooseFromGallery}"
+                                                 CameraActionText="{loc:Translate Scene_TakePhoto}"
+                                                 CancelActionText="{loc:Translate Common_Cancel}"
+                                                 PermissionDeniedText="{loc:Translate Scene_PhotoPermissionDenied}">
+                            <shiny:MediaPickerButton.NoImagesTemplate>
+                                <DataTemplate>
+                                    <BoxView HeightRequest="0" Color="Transparent" />
+                                </DataTemplate>
+                            </shiny:MediaPickerButton.NoImagesTemplate>
+                            <shiny:MediaPickerButton.AddButtonTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Padding="12,8">
+                                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Add_a_photo}" Style="{StaticResource Icon}" FontSize="20"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                            <Label Text="{loc:Translate Scene_AddPhoto}" Style="{StaticResource Body2Strong}" VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </shiny:MediaPickerButton.AddButtonTemplate>
+                        </shiny:MediaPickerButton>
+                        <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsSavingPhoto}" IsVisible="{Binding IsSavingPhoto}" HeightRequest="20" VerticalOptions="Center" />
+                    </Grid>
+                    <Label Text="{loc:Translate Scene_PhotoPickerUnavailable}" Style="{StaticResource Caption1}" IsVisible="{Binding CannotPickPhotos}" />
+                </VerticalStackLayout>
+
+                <Grid Grid.Row="2">
+                    <ActivityIndicator IsRunning="{Binding IsLoadingGallery}" IsVisible="{Binding IsLoadingGallery}" HorizontalOptions="Center" VerticalOptions="Start" />
+                    <Label Text="{loc:Translate NativeScene_GalleryEmpty}" Style="{StaticResource Body2}" HorizontalTextAlignment="Center" IsVisible="{Binding IsGalleryEmpty}" />
+                    <CollectionView ItemsSource="{Binding GalleryImages}" SelectionMode="None">
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:SceneGalleryItem">
+                                <Border Style="{StaticResource Card}" Padding="0" HeightRequest="120">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding BindingContext.GalleryItemTappedCommand, Source={x:Reference Page}, x:DataType=ContentPage}" CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid>
+                                        <shiny:ShinyImage Uri="{Binding Url}" Aspect="AspectFill" RingSize="24" ShowProgressText="False" />
+                                        <shiny:PillView Text="{loc:Translate Scene_Current}" Type="Info" Margin="6" HorizontalOptions="Start" VerticalOptions="End" IsVisible="{Binding IsCurrent}" />
+                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Check_circle}" Style="{StaticResource Icon}" Margin="6"
+                                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                               HorizontalOptions="End" VerticalOptions="Start" IsVisible="{Binding IsChecked}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+            </Grid>
+        </shiny:FloatingPanel>
+    </shiny:ShinyContentPage.Panels>
+</shiny:ShinyContentPage>

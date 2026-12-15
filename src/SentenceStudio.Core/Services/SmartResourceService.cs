@@ -1,0 +1,543 @@
+using Shiny;
+using System.Collections.Concurrent;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SentenceStudio.Data;
+using SentenceStudio.Shared.Models;
+using Shiny.DocumentDb;
+
+namespace SentenceStudio.Services;
+
+/// <summary>
+/// Service for managing smart/dynamic learning resources that automatically
+/// provide vocabulary based on SRS (Spaced Repetition System) rules.
+/// </summary>
+[Singleton(AsSelf = true)]
+public class SmartResourceService : ISmartResourceInitializer
+{
+    private readonly LearningResourceRepository _resourceRepo;
+    private readonly VocabularyProgressRepository _progressRepo;
+    private readonly ILogger<SmartResourceService> _logger;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IDocumentStore _store;
+
+    // Smart resource type constants
+    public const string SmartResourceType_DailyReview = "DailyReview";
+    public const string SmartResourceType_NewWords = "NewWords";
+    public const string SmartResourceType_Struggling = "Struggling";
+    public const string SmartResourceType_Phrases = "Phrases";
+    public const string SmartResourceType_Sentences = "Sentences";
+
+    // Threshold for "struggling" words
+    private const int STRUGGLING_MIN_ATTEMPTS = 5;
+    private const float STRUGGLING_MAX_MASTERY = 0.5f;
+
+    // One seed at a time per learner in this process. See InitializeSmartResourcesAsync.
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _seedGates = new(StringComparer.Ordinal);
+
+    // How many times each learner's lists have been brought up to date in this process. A caller
+    // reads it before waiting at the gate: when it has moved by the time the gate opens, another
+    // caller refreshed the lists meanwhile (a page load asks from several components at once).
+    private readonly ConcurrentDictionary<string, int> _refreshes = new(StringComparer.Ordinal);
+
+    public SmartResourceService(
+        LearningResourceRepository resourceRepo,
+        VocabularyProgressRepository progressRepo,
+        ILogger<SmartResourceService> logger,
+        IServiceProvider serviceProvider,
+        IDocumentStore store)
+    {
+        _store = store;
+        _resourceRepo = resourceRepo;
+        _progressRepo = progressRepo;
+        _logger = logger;
+        _serviceProvider = serviceProvider;
+    }
+
+    /// <summary>
+    /// Creates the default smart resources that don't exist yet, then brings every smart list
+    /// of the learner up to date with their progress as it is now.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The check for which types exist and the inserts are separate steps, so two seeds for one
+    /// learner at the same time both found nothing and both inserted. A page load asks for the
+    /// profile from several components at once, and every ask seeded, so a new learner ended up
+    /// with the same list two or three times over (seen once: fourteen lists where there
+    /// should be five).
+    /// </para>
+    /// <para>
+    /// Seeds for one learner run one at a time behind a gate per learner (the port has one local
+    /// database and no server, so the original's PostgreSQL lock and copy folding are gone). The
+    /// second seed waits, then finds every type present and creates nothing.
+    /// </para>
+    /// </remarks>
+    public async Task InitializeSmartResourcesAsync(string targetLanguage = "Korean", string userId = "")
+    {
+        var learner = userId ?? string.Empty;
+        var gate = _seedGates.GetOrAdd(learner, _ => new SemaphoreSlim(1, 1));
+        _refreshes.TryGetValue(learner, out var refreshesBefore);
+        await gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            // The lists created, and those kept by a fold. Collected across attempts: a retried
+            // seed skips a list an earlier attempt already committed, and that list still has to
+            // be filled.
+            var toFill = new List<string>();
+            // One local database and one process: the per-learner gate is the whole lock, and there is no server copy to fold.
+            await CreateMissingSmartResourcesAsync(targetLanguage, learner, toFill).ConfigureAwait(false);
+
+            // Every list is brought up to date, not only the ones just made. Before, a list was
+            // filled once, when it was created, and nothing filled it again: Daily Review kept the
+            // words that were due on its first day long after the learner had mastered them
+            // (issue 490). A caller that waited behind another's refresh has nothing left to do.
+            if (!string.IsNullOrWhiteSpace(learner))
+            {
+                if (toFill.Count == 0
+                    && _refreshes.TryGetValue(learner, out var refreshesNow) && refreshesNow != refreshesBefore)
+                {
+                    return;
+                }
+
+                var lists = await _resourceRepo.GetSmartResourcesAsync(learner).ConfigureAwait(false);
+                toFill.AddRange(lists.Select(list => list.Id));
+            }
+
+            if (toFill.Count == 0)
+            {
+                return;
+            }
+
+            // Filled after the lock: a second seed only needs the lists to exist to skip them.
+            // One list's failure does not keep the others from being filled.
+            Exception? firstFailure = null;
+            foreach (var resourceId in toFill.Distinct(StringComparer.Ordinal))
+            {
+                try
+                {
+                    await RefreshSmartResourceAsync(resourceId, learner).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    firstFailure ??= ex;
+                }
+            }
+
+            if (firstFailure is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstFailure).Throw();
+            }
+
+            _refreshes.AddOrUpdate(learner, 1, (_, count) => count + 1);
+
+            _logger.LogInformation("Smart resources brought up to date: {Count}", toFill.Distinct(StringComparer.Ordinal).Count());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error initializing smart resources");
+            throw;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task CreateMissingSmartResourcesAsync(string targetLanguage, string userId, List<string> toFill)
+    {
+        _logger.LogInformation("Initializing smart resources for language: {Language}", targetLanguage);
+
+        try
+        {
+            // Per-type idempotency: check each smart resource type independently so
+            // upgraded users who pre-date a newly-added type (e.g. Phrases) still
+            // get the missing entry seeded without duplicating existing ones.
+            var existingSmartResources = await _resourceRepo.GetSmartResourcesAsync(userId);
+            var existingTypes = new HashSet<string>(
+                existingSmartResources
+                    .Where(r => !string.IsNullOrEmpty(r.SmartResourceType))
+                    .Select(r => r.SmartResourceType!),
+                StringComparer.Ordinal);
+
+            // CreatedAt is a UTC instant like every other persisted timestamp. Smart
+            // rows created before the UTC change hold a local wall clock (display-only
+            // skew; see docs/native-auth-readiness.md). Order preserved.
+            var definitions = new[]
+            {
+                new LearningResource
+                {
+                    Title = "Daily Review",
+                    Description = "Practice vocabulary due for review today based on spaced repetition",
+                    MediaType = "Smart Vocabulary List",
+                    Language = targetLanguage,
+                    Tags = "system-generated,dynamic,srs",
+                    IsSmartResource = true,
+                    SmartResourceType = SmartResourceType_DailyReview,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                },
+                new LearningResource
+                {
+                    Title = "New Words Practice",
+                    Description = "Focus on vocabulary you haven't practiced yet",
+                    MediaType = "Smart Vocabulary List",
+                    Language = targetLanguage,
+                    Tags = "system-generated,dynamic,new",
+                    IsSmartResource = true,
+                    SmartResourceType = SmartResourceType_NewWords,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                },
+                new LearningResource
+                {
+                    Title = "Struggling Words",
+                    Description = "Target vocabulary that needs extra attention",
+                    MediaType = "Smart Vocabulary List",
+                    Language = targetLanguage,
+                    Tags = "system-generated,dynamic,review",
+                    IsSmartResource = true,
+                    SmartResourceType = SmartResourceType_Struggling,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                },
+                new LearningResource
+                {
+                    Title = "Phrases",
+                    Description = "Practice all your phrase vocabulary",
+                    MediaType = "Smart Vocabulary List",
+                    Language = targetLanguage,
+                    Tags = "system-generated,dynamic,phrases",
+                    IsSmartResource = true,
+                    SmartResourceType = SmartResourceType_Phrases,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                },
+                new LearningResource
+                {
+                    Title = "Sentences",
+                    Description = "Practice all your sentence vocabulary",
+                    MediaType = "Smart Vocabulary List",
+                    Language = targetLanguage,
+                    Tags = "system-generated,dynamic,sentences",
+                    IsSmartResource = true,
+                    SmartResourceType = SmartResourceType_Sentences,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                }
+            };
+
+            var createdCount = 0;
+            // One ID per learner and type (SyncIds.SmartResource), so a list is never made twice.
+            foreach (var def in definitions.Where(def => !existingTypes.Contains(def.SmartResourceType!)))
+            {
+                if (!string.IsNullOrWhiteSpace(userId))
+                    def.Id = SyncIds.SmartResource(userId, def.SmartResourceType!);
+
+                await _resourceRepo.SaveResourceAsync(def, userId);
+                toFill.Add(def.Id);
+                createdCount++;
+                _logger.LogInformation("Created smart resource: {Title} ({Type})", def.Title, def.SmartResourceType);
+            }
+
+            if (createdCount == 0)
+            {
+                _logger.LogInformation("All smart resources already exist, no seeding required");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating smart resources");
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Bring a smart resource's vocabulary up to date with its type's rule and the learner's
+    /// progress as it is now: words that no longer belong leave, words that now belong enter.
+    /// </summary>
+    /// <param name="linksWritten">
+    /// Called after each write of links that was stored. The removal and the addition are two
+    /// writes, so a refresh that throws may already have stored one: a caller that tracks what
+    /// waits for sync learns of it here, not from the result it never gets.
+    /// </param>
+    /// <returns>Whether a link was written: false for a list that already held the right words.</returns>
+    public async Task<bool> RefreshSmartResourceAsync(
+        string resourceId, string userId = "", Action? linksWritten = null)
+    {
+        try
+        {
+            // Get the smart resource
+            var resource = await _resourceRepo.GetResourceAsync(resourceId, userId);
+            if (resource == null || !resource.IsSmartResource)
+            {
+                _logger.LogWarning("Resource {ResourceId} is not a smart resource, skipping refresh", resourceId);
+                return false;
+            }
+
+            _logger.LogDebug("Refreshing smart resource: {Title} (Type: {Type})",
+                resource.Title, resource.SmartResourceType);
+
+            // A list of a type this build has no rule for (none, or one a newer build added) is
+            // left as it is: refilling it from no rule would empty it, and the links sync.
+            if (!IsKnownSmartResourceType(resource.SmartResourceType))
+            {
+                _logger.LogWarning("Smart resource {ResourceId} has a type this build has no rule for; left as it is", resourceId);
+                return false;
+            }
+
+            // Get vocabulary IDs based on smart resource type
+            var vocabularyWordIds = await GetSmartResourceVocabularyIdsAsync(resource.SmartResourceType!, userId);
+
+            _logger.LogInformation("Smart resource '{Title}' found {Count} words",
+                resource.Title, vocabularyWordIds.Count);
+
+            // Write only the difference. The links sync, so replacing every link on each refresh
+            // would upload the whole list again each time; a list that has not changed writes
+            // nothing.
+            var wanted = vocabularyWordIds.ToHashSet(StringComparer.Ordinal);
+            var existingWords = await _resourceRepo.GetVocabularyWordsByResourceAsync(resourceId, userId);
+            var existingWordIds = existingWords.Select(w => w.Id).ToHashSet(StringComparer.Ordinal);
+
+            var leaving = existingWordIds.Where(id => !wanted.Contains(id)).ToList();
+            if (leaving.Count > 0)
+            {
+                if (!await _resourceRepo.BulkRemoveWordsFromResourceAsync(resourceId, leaving, userId))
+                {
+                    throw new InvalidOperationException($"Could not remove {leaving.Count} words from smart resource {resourceId}.");
+                }
+
+                linksWritten?.Invoke();
+                _logger.LogDebug("Removed {Count} word associations that no longer belong", leaving.Count);
+            }
+
+            var entering = wanted.Where(id => !existingWordIds.Contains(id)).ToList();
+            if (entering.Count > 0)
+            {
+                if (!await _resourceRepo.BulkAssociateWordsWithResourceAsync(resourceId, entering, userId))
+                {
+                    throw new InvalidOperationException($"Could not add {entering.Count} words to smart resource {resourceId}.");
+                }
+
+                linksWritten?.Invoke();
+                _logger.LogDebug("Associated {Count} new words", entering.Count);
+            }
+
+            return leaving.Count > 0 || entering.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error refreshing smart resource {ResourceId}", resourceId);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Bring the learner's existing smart resources up to date, creating none. A native head
+    /// calls it for its Resources list: a device shows the lists it has synced, and only the
+    /// server and the hosts that load the profile through
+    /// <see cref="UserProfileRepository.EnsureSmartResourcesAsync"/> create them.
+    /// </summary>
+    /// <returns>How many lists had a link written.</returns>
+    public async Task<int> RefreshAllSmartResourcesAsync(string userId = "", Action? linksWritten = null)
+    {
+        _logger.LogInformation("Refreshing all smart resources");
+
+        try
+        {
+            var smartResources = await _resourceRepo.GetSmartResourcesAsync(userId);
+
+            var changed = 0;
+            foreach (var resource in smartResources)
+            {
+                if (await RefreshSmartResourceAsync(resource.Id, userId, linksWritten))
+                {
+                    changed++;
+                }
+            }
+
+            _logger.LogInformation("Refreshed {Count} smart resources", smartResources.Count);
+            return changed;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error refreshing all smart resources");
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    Task ISmartResourceInitializer.InitializeSmartResourcesAsync(string targetLanguage, string userProfileId)
+        => InitializeSmartResourcesAsync(targetLanguage, userProfileId);
+
+    private static bool IsKnownSmartResourceType(string? smartResourceType) => smartResourceType is
+        SmartResourceType_DailyReview or SmartResourceType_NewWords or SmartResourceType_Struggling
+        or SmartResourceType_Phrases or SmartResourceType_Sentences;
+
+    /// <summary>
+    /// Get vocabulary word IDs for a specific smart resource type.
+    /// </summary>
+    private async Task<List<string>> GetSmartResourceVocabularyIdsAsync(string smartResourceType, string userId = "")
+    {
+        return smartResourceType switch
+        {
+            SmartResourceType_DailyReview => await GetDailyReviewVocabularyIdsAsync(userId),
+            SmartResourceType_NewWords => await GetNewWordsVocabularyIdsAsync(userId),
+            SmartResourceType_Struggling => await GetStrugglingWordsVocabularyIdsAsync(userId),
+            SmartResourceType_Phrases => await GetPhrasesVocabularyIdsAsync(userId),
+            SmartResourceType_Sentences => await GetSentencesVocabularyIdsAsync(userId),
+            _ => new List<string>()
+        };
+    }
+
+    /// <summary>
+    /// Get vocabulary IDs for Daily Review: the words due for review today that the learner does
+    /// not know yet. Selection: NextReviewDate at or before the start of the learner's day, and not
+    /// Known by the one rule (<see cref="VocabularyKnownRule"/>, applied by the due query).
+    /// </summary>
+    /// <remarks>
+    /// There was a second filter here, MasteryScore below 0.85. Known words never reach it, so
+    /// all it removed was a word with a high score that is not Known yet (it still lacks typed
+    /// answers): due in the plan and in the due count, and missing from this list.
+    /// </remarks>
+    private async Task<List<string>> GetDailyReviewVocabularyIdsAsync(string userId = "")
+    {
+        // Resolve "today" via IPlanDateContext (user-local date). NextReviewDate is a
+        // UTC instant, so the cutoff is the last instant of the learner's local day
+        // (DueCutoffUtc), matching DeterministicPlanBuilder and ProgressService.
+        //
+        // SmartResourceService is a singleton, so IPlanDateContext (transient
+        // on mobile, scoped on server) must be resolved per-call via the
+        // service provider.
+        using var scope = _serviceProvider.CreateScope();
+        var dateContext = scope.ServiceProvider.GetRequiredService<Plans.IPlanDateContext>();
+        // NextReviewDate is a UTC instant: "due today" means due by the last instant of the
+        // learner's local day (not the UTC-labeled day key).
+        var dueCutoffUtc = Plans.PlanDateContextExtensions.DueCutoffUtc(dateContext);
+
+        var dueWords = await _progressRepo.GetDueVocabularyAsync(dueCutoffUtc, userId);
+
+        var wordIds = dueWords
+            .Select(vp => vp.VocabularyWordId)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        _logger.LogDebug("Daily Review found {Count} due words (cutoff {Cutoff:yyyy-MM-dd} user-local)",
+            wordIds.Count, dateContext.UserLocalDate);
+        return wordIds;
+    }
+
+    /// <summary>
+    /// Get vocabulary IDs for New Words: words never practiced.
+    /// Selection: No progress record OR TotalAttempts = 0
+    /// </summary>
+    private async Task<List<string>> GetNewWordsVocabularyIdsAsync(string userId = "")
+    {
+        // The learner's own words (the one ownership rule)
+        var allWords = string.IsNullOrWhiteSpace(userId)
+            ? new List<VocabularyWord>()
+            : await _resourceRepo.GetAllVocabularyWordsWithResourcesAsync(userId);
+
+        // The learner's progress, by the ID given. (ListAsync reads the device's active profile
+        // instead: on the server there is none, so every word counted as new.) A word can hold
+        // more than one progress row until sync reconciles them.
+        var userProgress = await _progressRepo.GetAllForUserAsync(userId);
+        var progressByWord = userProgress.ToLookup(vp => vp.VocabularyWordId, StringComparer.Ordinal);
+
+        // Find words with no progress or zero attempts
+        // A word marked Known with no practice is not new (the one Known rule).
+        var mode = await _progressRepo.GetLearningModeAsync(userId);
+        var newWordIds = allWords
+            .Where(w => progressByWord[w.Id].All(progress =>
+                progress.TotalAttempts == 0 && !VocabularyKnownRule.IsKnown(progress, mode)))
+            .Select(w => w.Id)
+            .ToList();
+
+        _logger.LogDebug("New Words found {Count} unpracticed words", newWordIds.Count);
+        return newWordIds;
+    }
+
+    /// <summary>
+    /// Get vocabulary IDs for Struggling Words: low mastery despite multiple attempts.
+    /// Selection: TotalAttempts >= 5 AND MasteryScore < 0.5
+    /// </summary>
+    private async Task<List<string>> GetStrugglingWordsVocabularyIdsAsync(string userId = "")
+    {
+        var userProgress = string.IsNullOrWhiteSpace(userId)
+            ? new List<VocabularyProgress>()
+            : await _progressRepo.GetAllForUserAsync(userId);
+
+        var mode = await _progressRepo.GetLearningModeAsync(userId);
+        var strugglingWordIds = userProgress
+            .Where(vp => vp.TotalAttempts >= STRUGGLING_MIN_ATTEMPTS &&
+                         vp.MasteryScore < STRUGGLING_MAX_MASTERY &&
+                         !VocabularyKnownRule.IsKnown(vp, mode))
+            .Select(vp => vp.VocabularyWordId)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        _logger.LogDebug("Struggling Words found {Count} words needing attention", strugglingWordIds.Count);
+        return strugglingWordIds;
+    }
+
+    /// <summary>
+    /// Get vocabulary IDs for Phrases: all phrase vocabulary only.
+    /// Selection: LexicalUnitType = Phrase, scoped by user via VocabularyProgress.
+    /// </summary>
+    private async Task<List<string>> GetPhrasesVocabularyIdsAsync(string userId = "")
+    {
+        var allProgress = string.IsNullOrWhiteSpace(userId)
+            ? new List<VocabularyProgress>()
+            : await _progressRepo.GetAllForUserAsync(userId);
+        var userWordIds = allProgress
+            .Select(vp => vp.VocabularyWordId)
+            .Distinct()
+            .ToList();
+
+        if (userWordIds.Count == 0 || string.IsNullOrWhiteSpace(userId))
+        {
+            _logger.LogDebug("Phrases found 0 phrase entries (no user progress)");
+            return new List<string>();
+        }
+
+        var ids = userWordIds.ToArray();
+        var phraseWordIds = (await _store.Query<VocabularyWord>().OwnedBy(userId)
+                .Where(w => ids.Contains(w.Id) && w.LexicalUnitType == LexicalUnitType.Phrase)
+                .ToListAsync())
+            .Select(w => w.Id)
+            .ToList();
+
+        _logger.LogDebug("Phrases found {Count} phrase entries", phraseWordIds.Count);
+        return phraseWordIds;
+    }
+
+    /// <summary>
+    /// Get vocabulary IDs for Sentences: all sentence vocabulary only.
+    /// Selection: LexicalUnitType = Sentence, scoped by user via VocabularyProgress.
+    /// </summary>
+    private async Task<List<string>> GetSentencesVocabularyIdsAsync(string userId = "")
+    {
+        var allProgress = string.IsNullOrWhiteSpace(userId)
+            ? new List<VocabularyProgress>()
+            : await _progressRepo.GetAllForUserAsync(userId);
+        var userWordIds = allProgress
+            .Select(vp => vp.VocabularyWordId)
+            .Distinct()
+            .ToList();
+
+        if (userWordIds.Count == 0 || string.IsNullOrWhiteSpace(userId))
+        {
+            _logger.LogDebug("Sentences found 0 sentence entries (no user progress)");
+            return new List<string>();
+        }
+
+        var ids = userWordIds.ToArray();
+        var sentenceWordIds = (await _store.Query<VocabularyWord>().OwnedBy(userId)
+                .Where(w => ids.Contains(w.Id) && w.LexicalUnitType == LexicalUnitType.Sentence)
+                .ToListAsync())
+            .Select(w => w.Id)
+            .ToList();
+
+        _logger.LogDebug("Sentences found {Count} sentence entries", sentenceWordIds.Count);
+        return sentenceWordIds;
+    }
+}

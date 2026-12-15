@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+                        x:Class="SentenceStudio.Features.Activities.Language.TranslationPage"
+                        x:DataType="local:TranslationViewModel"
+                        Title="{loc:Translate Activity_Translate}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Enter" Command="{Binding NextSentenceCommand}" Description="{loc:Translate Shortcuts_SubmitOrNext}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding PreviousSentenceCommand}" Description="{loc:Translate Shortcuts_PreviousItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding NextSentenceCommand}" Description="{loc:Translate Shortcuts_NextItem}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}" Transition="Fade">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="True" HorizontalOptions="Center" />
+                    <Label Text="{loc:Translate Translation_LoadingSentences}" Style="{StaticResource Body1}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="AiNotConfigured">
+                <controls:AiNotConfiguredView VerticalOptions="Center" />
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Empty">
+                <VerticalStackLayout VerticalOptions="Center" Spacing="16" Padding="24">
+                    <Label Text="{loc:Translate Translation_NoSentences}" Style="{StaticResource Body1}" HorizontalTextAlignment="Center" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_GoBack}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Intro">
+                <ScrollView>
+                    <VerticalStackLayout Padding="16,32" Spacing="20" HorizontalOptions="Center" MaximumWidthRequest="560">
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                            <Label Text="{x:Static fonts:MaterialSymbolsFont.Bookmark_star}" Style="{StaticResource Icon}" FontSize="28" />
+                            <Label Text="{loc:Translate Translation_Intro_Title}" Style="{StaticResource Title1}" />
+                        </HorizontalStackLayout>
+                        <Border Style="{StaticResource Card}" Padding="24">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Style="{StaticResource Caption1}" IsVisible="{Binding HasIntroResource}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{loc:Translate Translation_Intro_Resource}" FontAttributes="Bold" />
+                                            <Span Text=": " FontAttributes="Bold" />
+                                            <Span Text="{Binding IntroResourceTitle}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <VerticalStackLayout Spacing="6" IsVisible="{Binding HasIntroVocabulary}">
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.List}" Style="{StaticResource Icon}" FontSize="20" />
+                                        <Label Text="{loc:Translate Translation_Intro_Vocabulary}" Style="{StaticResource Title3}" />
+                                    </HorizontalStackLayout>
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding IntroVocabulary}" Spacing="2">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="models:VocabularyWord">
+                                                <Label Style="{StaticResource Body2}">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="• " />
+                                                            <Span Text="{Binding TargetLanguageTerm}" FontAttributes="Bold" />
+                                                            <Span Text=" — " />
+                                                            <Span Text="{Binding NativeLanguageTerm}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Spacing="6" IsVisible="{Binding HasIntroGrammar}">
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Text="{x:Static fonts:MaterialSymbolsFont.School}" Style="{StaticResource Icon}" FontSize="20" />
+                                        <Label Text="{loc:Translate Translation_Intro_GrammarFocus}" Style="{StaticResource Title3}" />
+                                    </HorizontalStackLayout>
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding IntroGrammarBullets}" Spacing="2">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Label Text="{Binding ., StringFormat='• {0}'}" Style="{StaticResource Body2}" />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                        <shiny:ShinyButton Text="{loc:Translate Translation_Intro_Start}" LeftMotionIcon="play" HorizontalOptions="Center" Command="{Binding StartFromIntroCommand}" />
+                    </VerticalStackLayout>
+                </ScrollView>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Summary">
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="16" Padding="16" MaximumWidthRequest="480">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Text="{x:Static fonts:MaterialSymbolsFont.Task_alt}" Style="{StaticResource Icon}" FontSize="28" />
+                        <Label Text="{loc:Translate Common_SessionComplete}" Style="{StaticResource Title1}" />
+                    </HorizontalStackLayout>
+                    <Border Style="{StaticResource Card}" Padding="24">
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding SessionGradedCount}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Success}" />
+                                <Label Text="{loc:Translate Common_Graded}" Style="{StaticResource ScoreCaption}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="{Binding AvgAccuracyText}" Style="{StaticResource ScoreValue}" />
+                                <Label Text="{loc:Translate Common_AvgAccuracy}" Style="{StaticResource ScoreCaption}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2">
+                                <Label Text="{Binding AvgFluencyText}" Style="{StaticResource ScoreValue}" TextColor="{StaticResource Secondary}" />
+                                <Label Text="{loc:Translate Common_AvgFluency}" Style="{StaticResource ScoreCaption}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                    <shiny:ShinyButton Text="{loc:Translate Common_ContinuePractice}" HorizontalOptions="Center" Command="{Binding ContinueAfterSummaryCommand}" />
+                    <shiny:ShinyButton Text="{loc:Translate Common_Done}" Appearance="Outlined" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollView>
+                        <VerticalStackLayout Padding="16" Spacing="12" MaximumWidthRequest="820">
+                            <ContentView IsVisible="{Binding HasFeedback}">
+                                <local:GradedItemView BindingContext="{Binding Feedback}" />
+                            </ContentView>
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <Border Grid.Row="1" Style="{StaticResource ActivityBar}">
+                        <VerticalStackLayout Spacing="10" MaximumWidthRequest="820">
+                            <Label Text="{Binding CurrentSentence}" Style="{StaticResource Title3}" />
+                            <shiny:ChipGroup ItemsSource="{Binding VocabBlocks}" SelectionMode="None"
+                                             ChipTappedCommand="{Binding UseVocabBlockCommand}" IsVisible="{Binding ShowBlocks}" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <shiny:TextEntry Text="{Binding UserInput, Mode=TwoWay}" Placeholder="{Binding InputPlaceholder}"
+                                                 FontSize="17" ReturnType="Send" CompletedCommand="{Binding GradeCommand}" />
+                                <shiny:ShinyButton Grid.Column="1" Text="{Binding ModeButtonText}" Appearance="Outlined" AutoBusy="False"
+                                                   Command="{Binding ToggleInputModeCommand}" />
+                                <shiny:ShinyButton Grid.Column="2" Text="{loc:Translate Translation_Grade}" IsBusy="{Binding IsGrading}"
+                                                   AutoBusy="False" Command="{Binding GradeCommand}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Chevron_left}"
+                                        SemanticProperties.Description="{loc:Translate Common_Previous}" Command="{Binding PreviousSentenceCommand}" />
+                                <Label Grid.Column="1" Text="{Binding Counter}" Style="{StaticResource Body2}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                <Button Grid.Column="2" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Chevron_right}"
+                                        SemanticProperties.Description="{loc:Translate Common_Next}" Command="{Binding NextSentenceCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+</shiny:ShinyContentPage>

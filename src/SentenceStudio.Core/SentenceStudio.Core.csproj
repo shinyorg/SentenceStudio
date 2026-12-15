@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Everything that is not UI: the document models, the Shiny.DocumentDb repositories, the AI services
+        (Microsoft.Extensions.AI + Shiny.AiConversation) and the speech services (Shiny.Speech). No MAUI dependency,
+        so it runs on every head, including the browser, and in tests.
+    -->
+    <PropertyGroup>
+        <TargetFramework>$(BaseTargetFramework)</TargetFramework>
+        <RootNamespace>SentenceStudio</RootNamespace>
+        <ShinyDIExtensionMethodName>AddSentenceStudioCoreServices</ShinyDIExtensionMethodName>
+        <ShinyDIExtensionNamespace>SentenceStudio</ShinyDIExtensionNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="Shiny.Extensions.DependencyInjection" />
+        <PackageReference Include="Shiny.DocumentDb" />
+        <PackageReference Include="Microsoft.Extensions.AI" />
+        <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+        <PackageReference Include="Shiny.AiConversation" />
+        <PackageReference Include="Shiny.Speech" />
+        <PackageReference Include="Shiny.Speech.Cloud" />
+        <PackageReference Include="Shiny.Speech.Azure" />
+        <PackageReference Include="Shiny.Speech.ElevenLabs" />
+        <PackageReference Include="Shiny.Speech.OpenAI" />
+        <PackageReference Include="Shiny.Speech.Typecast" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <!-- AppResources.resx -> the typed AppResourcesLocalized (compile-time checked keys) over IStringLocalizer.
+             PrivateAssets: the generator stays in Core, so App does not generate a second AddStronglyTypedLocalizations. -->
+        <PackageReference Include="Microsoft.Extensions.Localization" />
+        <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
+        <PackageReference Include="Scriban" />
+        <!-- Content agent: YouTube captions/metadata (client-side), MP3 decoding for waveforms -->
+        <PackageReference Include="YoutubeExplode" />
+        <PackageReference Include="NAudio.Core" />
+        <PackageReference Include="NLayer.NAudioSupport" />
+        <PackageReference Include="Shiny.AiConversation.Voice" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Number Drill reference data, seeded by Services/Numbers/NumberContentSeeder -->
+        <EmbeddedResource Include="Resources\Numbers\*.json" />
+        <!-- The AI prompt templates (the original's Resources/Raw), read through IFileSystemService.OpenAppPackageFileAsync -->
+        <EmbeddedResource Include="Resources\Raw\*.scriban-txt" LogicalName="Raw/%(Filename)%(Extension)" />
+        <!-- The daily plan prompt (the original's Shared/Resources/Prompts), read by LlmPlanGenerationService -->
+        <EmbeddedResource Include="Resources\Prompts\*.scriban" LogicalName="Prompts/%(Filename)%(Extension)" />
+    </ItemGroup>
+
+</Project>

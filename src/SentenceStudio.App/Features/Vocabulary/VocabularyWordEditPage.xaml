@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:models="clr-namespace:SentenceStudio.Shared.Models;assembly=SentenceStudio.Core"
+             xmlns:shared="clr-namespace:SentenceStudio.Features.Shared.Vocabulary"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Vocabulary"
+             x:Class="SentenceStudio.Features.Vocabulary.VocabularyWordEditPage"
+             x:DataType="local:VocabularyWordEditViewModel"
+             Title="{Binding PageTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{Binding SaveText}" Command="{Binding SaveCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Check}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout x:Name="Body" Spacing="12" Padding="16" MaximumWidthRequest="960">
+
+                <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="{StaticResource Danger}" IsVisible="{Binding HasError}">
+                    <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body2}" TextColor="{StaticResource OnPrimary}" />
+                </Border>
+
+                <!-- vocabulary terms -->
+                <Border Style="{StaticResource Card}" Padding="20">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{loc:Translate VocabWordEdit_VocabularyTerms}" Style="{StaticResource Title3}" VerticalTextAlignment="Center" />
+                            <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate VocabWordEdit_FindDuplicates}" Appearance="Outlined"
+                                               Command="{Binding FindDuplicatesCommand}" IsVisible="{Binding IsExistingWord}" />
+                        </Grid>
+                        <Label Text="{loc:Translate VocabWordEdit_TargetLanguageTerm}" Style="{StaticResource Caption1}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <shiny:TextEntry Text="{Binding TargetLanguageTerm, Mode=TwoWay}" Placeholder="{loc:Translate VocabWordEdit_TargetPlaceholder}" />
+                            <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.Volume_up}"
+                                    Command="{Binding PlayTermAudioCommand}" IsEnabled="{Binding CanPlayAudio}"
+                                    ToolTipProperties.Text="{loc:Translate VocabWordEdit_PlayAudio}" SemanticProperties.Description="{loc:Translate VocabWordEdit_PlayAudio}" />
+                        </Grid>
+                        <Label Text="{loc:Translate VocabWordEdit_NativeLanguageTerm}" Style="{StaticResource Caption1}" />
+                        <shiny:TextEntry Text="{Binding NativeLanguageTerm, Mode=TwoWay}" Placeholder="{loc:Translate VocabWordEdit_NativePlaceholder}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- encoding & memory aids -->
+                <Border Style="{StaticResource Card}" Padding="20">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{loc:Translate VocabWordEdit_EncodingMemoryAids}" Style="{StaticResource Title3}" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="{loc:Translate VocabWordEdit_EncodingStrength}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                            <shiny:PillView Text="{Binding EncodingText}" Type="{Binding EncodingPill}" />
+                        </HorizontalStackLayout>
+
+                        <Label Text="{loc:Translate VocabWordEdit_Lemma}" Style="{StaticResource Caption1}" />
+                        <shiny:TextEntry Text="{Binding Lemma, Mode=TwoWay}" Placeholder="{loc:Translate VocabWordEdit_LemmaPlaceholder}" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="4">
+                            <Label Text="{loc:Translate VocabWordEdit_Language}" Style="{StaticResource Caption1}" />
+                            <Picker Grid.Row="1" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding WordLanguage, Mode=TwoWay}" />
+                            <Label Grid.Column="1" Text="Type" Style="{StaticResource Caption1}" />
+                            <Picker Grid.Column="1" Grid.Row="1" ItemsSource="{Binding LexicalOptions}" SelectedItem="{Binding SelectedLexicalType, Mode=TwoWay}" />
+                        </Grid>
+
+                        <Label Text="{loc:Translate VocabWordEdit_Tags}" Style="{StaticResource Caption1}" />
+                        <shiny:TagEntry Tags="{Binding Tags}" Placeholder="{loc:Translate VocabWordEdit_TagsPlaceholder}" />
+
+                        <Label Text="{loc:Translate VocabWordEdit_MnemonicStory}" Style="{StaticResource Caption1}" />
+                        <Border Style="{StaticResource EditorFrame}">
+                            <Editor Text="{Binding MnemonicText, Mode=TwoWay}" Placeholder="{loc:Translate VocabWordEdit_MnemonicPlaceholder}" AutoSize="TextChanges" MinimumHeightRequest="70" />
+                        </Border>
+
+                        <Label Text="{loc:Translate VocabWordEdit_MnemonicImageUrl}" Style="{StaticResource Caption1}" />
+                        <shiny:TextEntry Text="{Binding MnemonicImageUri, Mode=TwoWay}" Placeholder="https://example.com/image.jpg" Keyboard="Url" />
+                        <Image Source="{Binding MnemonicImageUri}" IsVisible="{Binding HasMnemonicImage}" MaximumHeightRequest="120" Aspect="AspectFit" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- constituents (Phrase/Sentence only) -->
+                <Border Style="{StaticResource Card}" Padding="20" IsVisible="{Binding IsPhraseOrSentence}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Constituent Words" Style="{StaticResource Title3}" />
+                        <Label Text="{Binding ConstituentHelp}" Style="{StaticResource Body2}" />
+                        <Border Padding="10" StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="{StaticResource Warning}" IsVisible="{Binding HasTypeWarning}">
+                            <Label Text="{Binding TypeChangeWarning}" Style="{StaticResource Body2}" TextColor="{StaticResource Text}" />
+                        </Border>
+                        <Label Text="Search and add words" Style="{StaticResource Caption1}" />
+                        <shiny:TextEntry Text="{Binding ConstituentSearchQuery, Mode=TwoWay}" Placeholder="Type to search words..." />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ConstituentSuggestions}" IsVisible="{Binding HasConstituentSuggestions}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:VocabularyWord">
+                                    <HorizontalStackLayout Spacing="8" Padding="8,6">
+                                        <HorizontalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding AddConstituentCommand, Source={RelativeSource AncestorType={x:Type local:VocabularyWordEditViewModel}}}" CommandParameter="{Binding .}" />
+                                        </HorizontalStackLayout.GestureRecognizers>
+                                        <Label Text="{Binding TargetLanguageTerm}" Style="{StaticResource Body2Strong}" />
+                                        <Label Text="{Binding NativeLanguageTerm}" Style="{StaticResource Caption1}" VerticalTextAlignment="Center" />
+                                    </HorizontalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding SelectedConstituents}" IsVisible="{Binding HasConstituents}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:VocabularyWord">
+                                    <Border Padding="10,4" Margin="0,0,6,6" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                                        <HorizontalStackLayout Spacing="6">
+                                            <Label Text="{Binding TargetLanguageTerm}" Style="{StaticResource Body2}" VerticalTextAlignment="Center" />
+                                            <Label Style="{StaticResource Icon}" FontSize="14" Text="{x:Static fonts:MaterialSymbolsFont.Close}" VerticalTextAlignment="Center">
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding RemoveConstituentCommand, Source={RelativeSource AncestorType={x:Type local:VocabularyWordEditViewModel}}}" CommandParameter="{Binding .}" />
+                                                </Label.GestureRecognizers>
+                                            </Label>
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <Label Text="No constituent words added yet" Style="{StaticResource Body2}" FontAttributes="Italic" IsVisible="{Binding HasNoConstituents}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Padding="10" StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="{StaticResource Warning}" IsVisible="{Binding ShowStandaloneTypeWarning}">
+                    <Label Text="{Binding TypeChangeWarning}" Style="{StaticResource Body2}" TextColor="{StaticResource Text}" />
+                </Border>
+
+                <!-- reference sentences (existing words) -->
+                <shared:ReferenceSentencesView BindingContext="{Binding Sentences}" IsVisible="{Binding IsExistingWord, Source={RelativeSource AncestorType={x:Type local:VocabularyWordEditViewModel}}}" />
+
+                <!-- learning progress (existing words) -->
+                <Border Style="{StaticResource Card}" Padding="20" IsVisible="{Binding IsExistingWord}">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+                        <Label Grid.ColumnSpan="2" Text="{loc:Translate VocabWordEdit_LearningProgress}" Style="{StaticResource Title3}" />
+
+                        <Label Grid.Row="1" Text="{loc:Translate VocabWordEdit_Status}" Style="{StaticResource Body2Strong}" />
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="8">
+                            <HorizontalStackLayout Spacing="6">
+                                <shiny:PillView Text="{Binding StatusText}" Type="{Binding StatusPill}" />
+                                <Label Text="{Binding StatusSourceText}" Style="{StaticResource Caption1}" VerticalTextAlignment="Center" IsVisible="{Binding HasStatusSource}" />
+                            </HorizontalStackLayout>
+                            <FlexLayout Wrap="Wrap" AlignItems="Center">
+                                <shiny:ShinyButton Text="{loc:Translate Vocabulary_PracticeAgain}" Appearance="Outlined" Margin="0,0,8,4" Command="{Binding SetStatusCommand}" CommandParameter="PracticeAgain" IsVisible="{Binding ShowPracticeAgain}" />
+                                <shiny:ShinyButton Text="{loc:Translate Vocabulary_MarkKnown}" Appearance="Outlined" Margin="0,0,8,4" Command="{Binding SetStatusCommand}" CommandParameter="MarkKnown" IsVisible="{Binding ShowMarkKnown}" />
+                                <shiny:ShinyButton Text="{loc:Translate Vocabulary_StartOver}" Appearance="Outlined" Margin="0,0,8,4" Command="{Binding SetStatusCommand}" CommandParameter="StartOver" IsVisible="{Binding ShowStartOver}" />
+                                <ActivityIndicator IsRunning="{Binding IsSettingStatus}" IsVisible="{Binding IsSettingStatus}" HeightRequest="18" WidthRequest="18" />
+                            </FlexLayout>
+                        </VerticalStackLayout>
+
+                        <Label Grid.Row="2" Text="{loc:Translate VocabWordEdit_Details}" Style="{StaticResource Body2Strong}" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding ProgressDetails}" Style="{StaticResource Body2}" />
+
+                        <Label Grid.Row="3" Text="{loc:Translate VocabWordEdit_NextReview}" Style="{StaticResource Body2Strong}" />
+                        <Label Grid.Row="3" Grid.Column="1" Text="{Binding ReviewDateText}" Style="{StaticResource Body2}" />
+                    </Grid>
+                </Border>
+
+                <!-- practice history (existing words) -->
+                <Border Style="{StaticResource Card}" Padding="20" IsVisible="{Binding IsExistingWord}">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{loc:Translate VocabWordEdit_HistoryTitle}" Style="{StaticResource Title3}" />
+                            <Label Grid.Column="1" Text="{Binding HistorySummary}" Style="{StaticResource Caption1}" VerticalTextAlignment="Center" IsVisible="{Binding HasHistory}" />
+                        </Grid>
+                        <Label Text="{loc:Translate VocabWordEdit_HistoryEmpty}" Style="{StaticResource Body2}" FontAttributes="Italic" IsVisible="{Binding HasNoHistory}" />
+
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding HasChart}">
+                            <shared:MasteryChart Points="{Binding ChartPoints}" SemanticProperties.Description="{loc:Translate VocabWordEdit_HistoryChartAria}" />
+                            <HorizontalStackLayout Spacing="14">
+                                <HorizontalStackLayout Spacing="4">
+                                    <Ellipse WidthRequest="8" HeightRequest="8" Fill="{StaticResource Success}" VerticalOptions="Center" />
+                                    <Label Text="{loc:Translate VocabWordEdit_HistoryCorrect}" Style="{StaticResource Caption2}" />
+                                </HorizontalStackLayout>
+                                <HorizontalStackLayout Spacing="4">
+                                    <Ellipse WidthRequest="8" HeightRequest="8" Fill="{StaticResource Danger}" VerticalOptions="Center" />
+                                    <Label Text="{loc:Translate VocabWordEdit_HistoryIncorrect}" Style="{StaticResource Caption2}" />
+                                </HorizontalStackLayout>
+                                <HorizontalStackLayout Spacing="4">
+                                    <Line X1="0" Y1="0" X2="12" Y2="0" Stroke="{StaticResource Success}" StrokeThickness="2" StrokeDashArray="2,2" VerticalOptions="Center" />
+                                    <Label Text="{loc:Translate VocabWordEdit_HistoryKnownLine}" Style="{StaticResource Caption2}" />
+                                </HorizontalStackLayout>
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding History}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:HistoryEntry">
+                                    <VerticalStackLayout>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="0,6">
+                                            <Label Style="{StaticResource Icon}" FontSize="18" Text="{Binding Icon}" TextColor="{Binding IconColor}" VerticalTextAlignment="Center" />
+                                            <VerticalStackLayout Grid.Column="1">
+                                                <Label Text="{Binding Label}" Style="{StaticResource Body2}" />
+                                                <Label Text="{Binding When}" Style="{StaticResource Caption2}" />
+                                            </VerticalStackLayout>
+                                            <shiny:PillView Grid.Column="2" Text="{Binding Badge}" IsVisible="{Binding HasBadge}" VerticalOptions="Center" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource Divider}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- resource associations -->
+                <Border Style="{StaticResource Card}" Padding="20">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{loc:Translate VocabWordEdit_ResourceAssociations}" Style="{StaticResource Title3}" />
+                            <Label Grid.Column="1" Text="{Binding SelectedResourcesText}" Style="{StaticResource Caption1}" VerticalTextAlignment="Center" />
+                        </Grid>
+                        <Label Text="{loc:Translate VocabWordEdit_SelectResources}" Style="{StaticResource Body2}" />
+                        <Label Text="{loc:Translate VocabWordEdit_NoResources}" Style="{StaticResource Body2}" FontAttributes="Italic" IsVisible="{Binding HasNoResources}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Resources}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:ResourceChoice">
+                                    <VerticalStackLayout>
+                                        <HorizontalStackLayout Spacing="8">
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                            <Label Text="{Binding Title}" Style="{StaticResource Body1Strong}" VerticalTextAlignment="Center" LineBreakMode="TailTruncation" />
+                                        </HorizontalStackLayout>
+                                        <BoxView Style="{StaticResource Divider}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- actions -->
+                <FlexLayout Wrap="Wrap" Margin="0,4,0,24">
+                    <Button Text="{Binding SaveText}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+                    <Button Text="{loc:Translate Common_Delete}" Style="{StaticResource DangerButton}" Margin="0,0,8,8" Command="{Binding DeleteCommand}" IsVisible="{Binding IsExistingWord}" />
+                </FlexLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

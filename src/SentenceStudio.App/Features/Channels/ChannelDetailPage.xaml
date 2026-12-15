@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Channels"
+                        x:Class="SentenceStudio.Features.Channels.ChannelDetailPage"
+                        x:DataType="local:ChannelDetailViewModel"
+                        Title="{Binding PageTitle}"
+                        IsLoading="{Binding IsSaving}"
+                        LoadingMessage="{loc:Translate ChannelDetail_ResolvingChannel}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Common_Save}" Command="{Binding SaveChannelCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Save}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <shiny:StateView CurrentState="{Binding State}">
+        <shiny:StateViewState Name="Loading">
+            <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+        </shiny:StateViewState>
+        <shiny:StateViewState Name="Content">
+            <ScrollView>
+                <VerticalStackLayout Spacing="16" Padding="16" MaximumWidthRequest="960">
+
+                    <Border Style="{StaticResource Card}" Stroke="{StaticResource Danger}" IsVisible="{Binding HasError}">
+                        <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" />
+                    </Border>
+
+                    <!-- channel form -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="16">
+                            <shiny:TextEntry Variant="Floating" Placeholder="{loc:Translate ChannelDetail_ChannelURL}" Keyboard="Url"
+                                             Text="{Binding ChannelUrl, Mode=TwoWay}" HintText="{loc:Translate ChannelDetail_EnterFullURL}">
+                                <shiny:ClearButtonTool />
+                            </shiny:TextEntry>
+
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="End" ColumnSpacing="16" RowSpacing="12">
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="240">
+                                    <Label Text="{loc:Translate ChannelDetail_Language}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Languages}" SelectedItem="{Binding Language, Mode=TwoWay}" Title="{loc:Translate ChannelDetail_SelectLanguage}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="240">
+                                    <Label Text="{loc:Translate ChannelDetail_CheckInterval}" Style="{StaticResource FieldLabel}" />
+                                    <Picker ItemsSource="{Binding Intervals}" SelectedItem="{Binding Interval, Mode=TwoWay}" />
+                                </VerticalStackLayout>
+                                <Grid shiny:ShinyFlexLayout.Grow="1" shiny:ShinyFlexLayout.Basis="240" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <Switch IsToggled="{Binding IsActive, Mode=TwoWay}" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{loc:Translate ChannelDetail_MonitorChannel}" Style="{StaticResource Body2}" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                                </Grid>
+                            </shiny:ShinyFlexLayout>
+
+                            <HorizontalStackLayout Spacing="8" HorizontalOptions="End">
+                                <Button Text="{loc:Translate Common_Cancel}" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+                                <shiny:ShinyButton Text="{loc:Translate Common_Save}" Appearance="Filled" Command="{Binding SaveChannelCommand}" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- unresolved channel -->
+                    <Border Style="{StaticResource Card}" Stroke="{StaticResource Warning}" IsVisible="{Binding ShowUnresolved}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{loc:Translate ChannelDetail_ChannelIDNotResolved}" Style="{StaticResource Body2Strong}" />
+                            <Label Text="{Binding ResolutionError}" Style="{StaticResource Caption1}" TextColor="{StaticResource Danger}" IsVisible="{Binding HasResolutionError}" />
+                            <shiny:ShinyButton Text="{loc:Translate ChannelDetail_RetryResolve}" Appearance="Outlined" HorizontalOptions="Start" Command="{Binding RetryResolveMetadataCommand}">
+                                <shiny:ShinyButton.LeftIcon>
+                                    <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Refresh}" />
+                                </shiny:ShinyButton.LeftIcon>
+                            </shiny:ShinyButton>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- video discovery (editing a resolved channel) -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowDiscovery}">
+                        <VerticalStackLayout Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{loc:Translate ChannelDetail_DiscoverVideos}" Style="{StaticResource Title3}" VerticalOptions="Center" />
+                                <shiny:ShinyButton Grid.Column="1" Text="{loc:Translate ChannelDetail_CheckForNewVideos}" Appearance="Outlined"
+                                                   BusyText="{loc:Translate ChannelDetail_Checking}" Command="{Binding CheckForNewVideosCommand}">
+                                    <shiny:ShinyButton.LeftIcon>
+                                        <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Search}" />
+                                    </shiny:ShinyButton.LeftIcon>
+                                </shiny:ShinyButton>
+                            </Grid>
+
+                            <Label Text="{Binding DiscoveryError}" Style="{StaticResource Body2}" TextColor="{StaticResource Danger}" IsVisible="{Binding HasDiscoveryError}" />
+                            <Label Text="{loc:Translate ChannelDetail_NoVideosFound}" Style="{StaticResource Body2}" IsVisible="{Binding NoVideosFound}" />
+
+                            <VerticalStackLayout Spacing="8" IsVisible="{Binding HasVideos}">
+                                <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="8" RowSpacing="8">
+                                    <Label Text="{Binding VideosFoundText}" Style="{StaticResource Caption1}" shiny:ShinyFlexLayout.Grow="1" VerticalOptions="Center" />
+                                    <Button Text="{Binding SelectAllText}" Style="{StaticResource SecondaryButton}" Padding="12,4" Command="{Binding ToggleSelectAllCommand}" />
+                                    <shiny:ShinyButton Text="{Binding ImportSelectedText}" Appearance="Filled" Command="{Binding ImportSelectedVideosCommand}">
+                                        <shiny:ShinyButton.LeftIcon>
+                                            <FontImageSource FontFamily="{x:Static fonts:MaterialSymbolsFont.FontFamily}" Glyph="{x:Static fonts:MaterialSymbolsFont.Download}" />
+                                        </shiny:ShinyButton.LeftIcon>
+                                    </shiny:ShinyButton>
+                                </shiny:ShinyFlexLayout>
+                                <BoxView Style="{StaticResource Divider}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding DiscoveredVideos}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:DiscoveredVideo">
+                                            <VerticalStackLayout Opacity="{Binding RowOpacity}">
+                                                <Grid ColumnDefinitions="40,*,Auto,Auto" ColumnSpacing="8" Padding="0,6">
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" VerticalOptions="Center" />
+                                                    <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource Body2}" LineBreakMode="TailTruncation" MaxLines="2" VerticalOptions="Center" />
+                                                    <shiny:PillView Grid.Column="2" Text="{Binding BadgeText}" Type="{Binding BadgeType}" IsVisible="{Binding HasBadge}" VerticalOptions="Center" />
+                                                    <Button Grid.Column="3" Text="{loc:Translate Import_Retry}" Style="{StaticResource SecondaryButton}" Padding="10,2"
+                                                            IsVisible="{Binding IsFailed}"
+                                                            Command="{Binding RetryFailedVideoCommand, Source={RelativeSource AncestorType={x:Type local:ChannelDetailViewModel}}, x:DataType=local:ChannelDetailViewModel}"
+                                                            CommandParameter="{Binding .}" />
+                                                </Grid>
+                                                <BoxView Style="{StaticResource Divider}" />
+                                            </VerticalStackLayout>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </shiny:StateViewState>
+    </shiny:StateView>
+</shiny:ShinyContentPage>

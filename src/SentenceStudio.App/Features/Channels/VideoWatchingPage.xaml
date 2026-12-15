@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shiny:ShinyContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                        xmlns:shiny="http://shiny.net/maui/controls"
+                        xmlns:loc="clr-namespace:SentenceStudio.Localization"
+                        xmlns:controls="clr-namespace:SentenceStudio.Controls"
+                        xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+                        xmlns:lookup="clr-namespace:SentenceStudio.Features.Shared.WordLookup"
+                        xmlns:local="clr-namespace:SentenceStudio.Features.Channels"
+                        x:Class="SentenceStudio.Features.Channels.VideoWatchingPage"
+                        x:DataType="local:VideoWatchingViewModel"
+                        Title="{loc:Translate Activity_VideoWatching}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Space" Command="{Binding TogglePlayCommand}" Description="{loc:Translate Shortcuts_PlayPause}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Left" Command="{Binding PreviousLineCommand}" Description="{loc:Translate Shortcuts_PreviousLine}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Right" Command="{Binding NextLineCommand}" Description="{loc:Translate Shortcuts_NextLine}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="R" Command="{Binding ToggleRepeatCommand}" Description="{loc:Translate Shortcuts_RepeatLine}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="T" Command="{Binding ToggleTranslationCommand}" Description="{loc:Translate Shortcuts_ToggleTranslation}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <shiny:ShinyContentPage.PageContent>
+        <shiny:StateView CurrentState="{Binding State}">
+            <shiny:StateViewState Name="Loading">
+                <VerticalStackLayout Spacing="12" HorizontalOptions="Center" VerticalOptions="Center">
+                    <ActivityIndicator IsRunning="True" />
+                    <Label Text="{loc:Translate VideoWatching_LoadingVideo}" Style="{StaticResource Body1}"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Error">
+                <VerticalStackLayout Spacing="16" Padding="24" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body1}" TextColor="{StaticResource Danger}" HorizontalTextAlignment="Center" />
+                    <Button Text="{loc:Translate Common_GoBack}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Command="{Binding GoBackCommand}" />
+                </VerticalStackLayout>
+            </shiny:StateViewState>
+
+            <shiny:StateViewState Name="Content">
+                <!-- narrow: player column over the transcript; wide: side by side (the page switches it) -->
+                <Grid x:Name="LayoutRoot" Padding="16,12" ColumnSpacing="16" RowSpacing="12" RowDefinitions="3*,2*">
+
+                    <ScrollView x:Name="PlayerColumn">
+                        <VerticalStackLayout Spacing="12">
+                            <controls:ActivityTimerView IsActive="{Binding ShowTimer}" TargetMinutes="{Binding TimerMinutes}" IsVisible="{Binding ShowTimer}" />
+
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="12" RowSpacing="8">
+                                <Label Text="{Binding Title}" Style="{StaticResource Title2}" shiny:ShinyFlexLayout.Grow="1" />
+                                <shiny:ShinyButton Text="{loc:Translate VideoWatching_OpenInYouTube}" Appearance="Outlined"
+                                                   IsVisible="{Binding HasMediaUrl}" Command="{Binding OpenInBrowserCommand}" />
+                            </shiny:ShinyFlexLayout>
+
+                            <!-- the official YouTube player (IFrame Player API); the page keeps it 16:9 -->
+                            <Border x:Name="PlayerFrame" Style="{StaticResource Card}" Padding="0" HeightRequest="320">
+                                <WebView x:Name="PlayerView" Source="{Binding PlayerSource}" />
+                            </Border>
+
+                            <!-- the line being spoken -->
+                            <Border Style="{StaticResource Card}" Padding="16,12" IsVisible="{Binding ShowLineCard}">
+                                <shiny:StateView CurrentState="{Binding SubtitleState}">
+                                    <shiny:StateViewState Name="Loading">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <ActivityIndicator IsRunning="True" WidthRequest="18" HeightRequest="18" />
+                                            <Label Text="{loc:Translate VideoWatching_LoadingSubtitles}" Style="{StaticResource Body2}" VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                    </shiny:StateViewState>
+                                    <shiny:StateViewState Name="Lines">
+                                        <VerticalStackLayout Spacing="8">
+                                            <controls:InteractiveText Text="{Binding CurrentText}"
+                                                                      TextSize="26"
+                                                                      AutoScrollToSelection="False"
+                                                                      VocabularyWords="{Binding VocabularyWords}"
+                                                                      WordTappedCommand="{Binding WordTappedCommand}"
+                                                                      VocabularyWordTappedCommand="{Binding VocabularyWordTappedCommand}" />
+                                            <Label Text="{Binding CurrentTranslation}" Style="{StaticResource Body1}" IsVisible="{Binding ShowCurrentTranslation}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                                            <Label Text="{loc:Translate VideoWatching_NoTranslation}" Style="{StaticResource Caption1}" IsVisible="{Binding ShowNoTranslation}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                                            <Label Text="{Binding AiHintText}" Style="{StaticResource Caption1}" IsVisible="{Binding ShowAiHint}" TextColor="{StaticResource Warning}" />
+                                            <VerticalStackLayout Spacing="4" IsVisible="{Binding IsTranslating}">
+                                                <Label Text="{Binding TranslationStatusText}" Style="{StaticResource Caption1}" />
+                                                <shiny:ProgressBar Value="{Binding TranslationProgress}" Maximum="1" TrackHeight="4" />
+                                            </VerticalStackLayout>
+                                            <Label Text="{loc:Translate VideoWatching_TapWordHint}" Style="{StaticResource Caption2}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                                        </VerticalStackLayout>
+                                    </shiny:StateViewState>
+                                </shiny:StateView>
+                            </Border>
+
+                            <!-- transport, repeat, speed and subtitle mode -->
+                            <shiny:ShinyFlexLayout Wrap="Wrap" AlignItems="Center" ColumnSpacing="12" RowSpacing="8">
+                                <shiny:ButtonGroup IsVisible="{Binding HasLines}">
+                                    <shiny:ShinyButton LeftMotionIcon="skip-back" Appearance="Outlined" AutoBusy="False"
+                                                       SemanticProperties.Description="{loc:Translate Shortcuts_PreviousLine}" Command="{Binding PreviousLineCommand}" />
+                                    <shiny:ShinyButton LeftMotionIcon="{Binding PlayIcon}" Appearance="Outlined" AutoBusy="False" IsEnabled="{Binding IsSynced}"
+                                                       SemanticProperties.Description="{loc:Translate Shortcuts_PlayPause}" Command="{Binding TogglePlayCommand}" />
+                                    <shiny:ShinyButton LeftMotionIcon="skip-forward" Appearance="Outlined" AutoBusy="False"
+                                                       SemanticProperties.Description="{loc:Translate Shortcuts_NextLine}" Command="{Binding NextLineCommand}" />
+                                </shiny:ButtonGroup>
+                                <shiny:ShinyButton LeftMotionIcon="repeat" Text="{loc:Translate VideoWatching_RepeatLine}" Appearance="{Binding RepeatAppearance}" AutoBusy="False" IsVisible="{Binding HasLines}"
+                                                   Command="{Binding ToggleRepeatCommand}" />
+                                <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding SpeedIndex, Mode=TwoWay}" IsVisible="{Binding IsSynced}">
+                                    <shiny:ButtonGroupText Text="{loc:Translate VideoWatching_Speed}" />
+                                    <shiny:ShinyButton Text="0.75×" />
+                                    <shiny:ShinyButton Text="1×" />
+                                    <shiny:ShinyButton Text="1.25×" />
+                                </shiny:ButtonGroup>
+                                <shiny:ButtonGroup SelectionMode="Single" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" IsVisible="{Binding HasLines}">
+                                    <shiny:ShinyButton Text="{loc:Translate VideoWatching_SubtitlesOff}" />
+                                    <shiny:ShinyButton Text="{loc:Translate VideoWatching_SubtitlesTarget}" />
+                                    <shiny:ShinyButton Text="{loc:Translate VideoWatching_SubtitlesBoth}" />
+                                </shiny:ButtonGroup>
+                                <Label Text="{Binding PositionText}" Style="{StaticResource Caption1}" VerticalOptions="Center" IsVisible="{Binding IsSynced}" />
+                            </shiny:ShinyFlexLayout>
+
+                            <Label Text="{loc:Translate VideoWatching_NotSynced}" Style="{StaticResource Caption1}" IsVisible="{Binding ShowNotSynced}"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <!-- the transcript: timed lines that follow the video, or the plain text when there are no captions -->
+                    <Border x:Name="TranscriptPanel" Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                        <shiny:StateView CurrentState="{Binding SubtitleState}">
+                            <shiny:StateViewState Name="Loading">
+                                <ActivityIndicator IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </shiny:StateViewState>
+
+                            <shiny:StateViewState Name="Transcript">
+                                <ScrollView>
+                                    <VerticalStackLayout Spacing="8" Padding="16">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Text="{loc:Translate VideoWatching_Transcript}" Style="{StaticResource Title3}" VerticalOptions="Center" />
+                                            <Button Grid.Column="1" Text="{Binding TranscriptToggleText}" Style="{StaticResource SecondaryButton}" Padding="12,4"
+                                                    Command="{Binding ToggleTranscriptCommand}" IsVisible="{Binding HasTranscript}" />
+                                        </Grid>
+                                        <Label Text="{Binding Transcript}" Style="{StaticResource Body1}" LineHeight="1.6" IsVisible="{Binding ShowTranscript}" />
+                                    </VerticalStackLayout>
+                                </ScrollView>
+                            </shiny:StateViewState>
+
+                            <shiny:StateViewState Name="Lines">
+                                <Grid RowDefinitions="Auto,*">
+                                    <Grid Padding="16,12,16,8" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{loc:Translate VideoWatching_Subtitles}" Style="{StaticResource Title3}" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding LineCounter}" Style="{StaticResource Caption1}" VerticalOptions="Center" />
+                                    </Grid>
+                                    <CollectionView x:Name="LinesView" Grid.Row="1" ItemsSource="{Binding Lines}" SelectionMode="None">
+                                        <CollectionView.ItemTemplate>
+                                            <DataTemplate x:DataType="local:SubtitleLineItem">
+                                                <Grid Padding="12,8" ColumnDefinitions="4,52,*" ColumnSpacing="8">
+                                                    <Grid.Triggers>
+                                                        <DataTrigger TargetType="Grid" Binding="{Binding IsCurrent}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}" />
+                                                        </DataTrigger>
+                                                    </Grid.Triggers>
+                                                    <Grid.GestureRecognizers>
+                                                        <TapGestureRecognizer Command="{Binding SeekToLineCommand, Source={RelativeSource AncestorType={x:Type local:VideoWatchingViewModel}}, x:DataType=local:VideoWatchingViewModel}"
+                                                                              CommandParameter="{Binding .}" />
+                                                    </Grid.GestureRecognizers>
+                                                    <BoxView WidthRequest="4" CornerRadius="2" IsVisible="{Binding IsCurrent}"
+                                                             Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                                    <Label Grid.Column="1" Text="{Binding TimeText}" Style="{StaticResource Caption1}" VerticalOptions="Start" Margin="0,3,0,0"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextTertiary}, Dark={StaticResource TextTertiaryDark}}" />
+                                                    <VerticalStackLayout Grid.Column="2" Spacing="2">
+                                                        <Label Text="{Binding Text}" Style="{StaticResource Body1}" />
+                                                        <Label Text="{Binding Translation}" Style="{StaticResource Body2}" IsVisible="{Binding ShowTranslationLine}"
+                                                               TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                                                    </VerticalStackLayout>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </CollectionView.ItemTemplate>
+                                    </CollectionView>
+                                </Grid>
+                            </shiny:StateViewState>
+                        </shiny:StateView>
+                    </Border>
+                </Grid>
+            </shiny:StateViewState>
+        </shiny:StateView>
+    </shiny:ShinyContentPage.PageContent>
+
+    <shiny:ShinyContentPage.Panels>
+        <!-- word lookup (shared with Reading) -->
+        <shiny:FloatingPanel IsOpen="{Binding Lookup.IsWordPanelOpen, Mode=TwoWay}" FitContent="True">
+            <lookup:WordLookupPanel BindingContext="{Binding Lookup}" />
+        </shiny:FloatingPanel>
+    </shiny:ShinyContentPage.Panels>
+</shiny:ShinyContentPage>

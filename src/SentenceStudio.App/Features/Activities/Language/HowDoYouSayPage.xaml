@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:speech="clr-namespace:SentenceStudio.Services.Speech;assembly=SentenceStudio.Core"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Activities.Language"
+             x:Class="SentenceStudio.Features.Activities.Language.HowDoYouSayPage"
+             x:DataType="local:HowDoYouSayViewModel"
+             Title="{loc:Translate Activity_HowDoYouSay}">
+
+    <shiny:KeyboardShortcuts.Shortcuts>
+        <shiny:KeyboardShortcut Gesture="Esc" Command="{Binding GoBackCommand}" Description="{loc:Translate Shortcuts_EndSession}" Category="{loc:Translate Shortcuts_CategoryActivity}" />
+    </shiny:KeyboardShortcuts.Shortcuts>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,20" Spacing="20" MaximumWidthRequest="820">
+            <!-- phrase, voice, speak -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding PhraseLabel}" Style="{StaticResource Caption1}" />
+                        <shiny:TextEntry Placeholder="{loc:Translate HowDoYouSay_TypePhrase}" Text="{Binding Phrase, Mode=TwoWay}"
+                                         FontSize="18" ReturnType="Go" CompletedCommand="{Binding SpeakCommand}">
+                            <shiny:ClearButtonTool />
+                        </shiny:TextEntry>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6" IsVisible="{Binding HasVoices}">
+                        <Label Text="{loc:Translate HowDoYouSay_Voice}" Style="{StaticResource Caption1}" />
+                        <Picker ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice}" ItemDisplayBinding="{Binding DisplayName, x:DataType=speech:VoiceInfo}" />
+                    </VerticalStackLayout>
+
+                    <shiny:ShinyButton Text="{loc:Translate HowDoYouSay_Speak}" BusyText="{loc:Translate HowDoYouSay_Generating}" LeftMotionIcon="volume"
+                                       HorizontalOptions="Fill" AutoBusy="False" IsBusy="{Binding IsBusy}"
+                                       IsEnabled="{Binding CanSpeak}" Command="{Binding SpeakCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- history -->
+            <ActivityIndicator IsRunning="{Binding IsLoadingHistory}" IsVisible="{Binding IsLoadingHistory}" HorizontalOptions="Center" />
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding HasHistory}">
+                <Label Text="{loc:Translate HowDoYouSay_History}" Style="{StaticResource Title3}" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding History}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:HowDoYouSayHistoryItem">
+                            <Border Style="{StaticResource Card}" Padding="14,10">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Phrase}" Style="{StaticResource Body1Strong}" />
+                                        <Label Text="{Binding CreatedText}" Style="{StaticResource Caption1}" />
+                                    </VerticalStackLayout>
+                                    <shiny:ShinyButton Grid.Column="1" LeftMotionIcon="{Binding PlayIcon}" ContentPadding="8" CornerRadius="20"
+                                                       Appearance="Tonal" AutoBusy="False" IsBusy="{Binding IsRestoring}"
+                                                       Command="{Binding PlayHistoryItemCommand, Source={RelativeSource AncestorType={x:Type local:HowDoYouSayViewModel}}, x:DataType=local:HowDoYouSayViewModel}"
+                                                       CommandParameter="{Binding .}" />
+                                    <shiny:ShinyButton Grid.Column="2" LeftMotionIcon="trash" ContentPadding="8" CornerRadius="20"
+                                                       Appearance="Outlined" Type="Critical" AutoBusy="False"
+                                                       SemanticProperties.Description="{loc:Translate Common_Delete}"
+                                                       Command="{Binding DeleteHistoryItemCommand, Source={RelativeSource AncestorType={x:Type local:HowDoYouSayViewModel}}, x:DataType=local:HowDoYouSayViewModel}"
+                                                       CommandParameter="{Binding .}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

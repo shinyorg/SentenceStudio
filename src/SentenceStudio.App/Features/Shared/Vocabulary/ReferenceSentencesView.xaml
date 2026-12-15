@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The original ReferenceSentencesSection: a word's example sentences. Set BindingContext to a ReferenceSentencesViewModel
+    (create it with ActivatorUtilities and call Load(word, native, target)).
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shiny="http://shiny.net/maui/controls"
+             xmlns:loc="clr-namespace:SentenceStudio.Localization"
+             xmlns:fonts="clr-namespace:SentenceStudio.Fonts"
+             xmlns:local="clr-namespace:SentenceStudio.Features.Shared.Vocabulary"
+             x:Class="SentenceStudio.Features.Shared.Vocabulary.ReferenceSentencesView"
+             x:DataType="local:ReferenceSentencesViewModel">
+
+    <Border Style="{StaticResource Card}" Padding="20">
+        <VerticalStackLayout Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="{loc:Translate RefSentences_Title}" Style="{StaticResource Title3}" VerticalTextAlignment="Center" />
+                <shiny:ShinyButton Grid.Column="1" Text="{Binding GenerateText}" Appearance="Outlined" Command="{Binding GenerateCommand}" />
+            </Grid>
+            <Label Text="{loc:Translate RefSentences_Help}" Style="{StaticResource Caption1}" />
+
+            <!-- add a sentence manually -->
+            <FlexLayout Wrap="Wrap" AlignItems="End">
+                <shiny:TextEntry FlexLayout.Grow="1" FlexLayout.Basis="260" Margin="0,0,8,8" Text="{Binding NewTarget, Mode=TwoWay}" Placeholder="{loc:Translate RefSentences_AddTargetPlaceholder}" />
+                <shiny:TextEntry FlexLayout.Grow="1" FlexLayout.Basis="220" Margin="0,0,8,8" Text="{Binding NewNative, Mode=TwoWay}" Placeholder="{loc:Translate RefSentences_AddNativePlaceholder}" />
+                <Picker WidthRequest="160" Margin="0,0,8,8" ItemsSource="{Binding Registers}" SelectedItem="{Binding NewRegister, Mode=TwoWay}" />
+                <Button Margin="0,0,0,8" Text="{loc:Translate RefSentences_Add}" Style="{StaticResource PrimaryButton}" Command="{Binding AddManualCommand}" />
+            </FlexLayout>
+
+            <!-- AI suggestion tray -->
+            <Border IsVisible="{Binding HasSuggestions}" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceAlt}, Dark={StaticResource SurfaceAltDark}}">
+                <VerticalStackLayout Spacing="8">
+                    <HorizontalStackLayout Spacing="6">
+                        <Label Style="{StaticResource Icon}" FontSize="16" Text="{x:Static fonts:MaterialSymbolsFont.Auto_awesome}" />
+                        <Label Text="{loc:Translate RefSentences_Suggestions}" Style="{StaticResource Body2Strong}" VerticalTextAlignment="Center" />
+                    </HorizontalStackLayout>
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Suggestions}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:ExampleSentenceItem">
+                                <Border Style="{StaticResource Card}" Padding="10">
+                                    <VerticalStackLayout Spacing="6">
+                                        <shiny:TextEntry Text="{Binding EditTarget, Mode=TwoWay}" />
+                                        <shiny:TextEntry Text="{Binding EditNative, Mode=TwoWay}" Placeholder="{loc:Translate RefSentences_AddNativePlaceholder}" />
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                                                <shiny:PillView Text="{Binding RegisterText}" IsVisible="{Binding HasRegister}" />
+                                                <shiny:PillView Text="{Binding DifficultyText}" IsVisible="{Binding HasDifficulty}" />
+                                            </HorizontalStackLayout>
+                                            <Button Grid.Column="1" Text="{loc:Translate RefSentences_Keep}" Style="{StaticResource PrimaryButton}" Padding="12,4"
+                                                    Command="{Binding KeepCommand, Source={RelativeSource AncestorType={x:Type local:ReferenceSentencesViewModel}}}" CommandParameter="{Binding .}" />
+                                            <Button Grid.Column="2" Text="{loc:Translate RefSentences_Discard}" Style="{StaticResource SecondaryButton}" Padding="12,4"
+                                                    Command="{Binding DiscardCommand, Source={RelativeSource AncestorType={x:Type local:ReferenceSentencesViewModel}}}" CommandParameter="{Binding .}" />
+                                        </Grid>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{loc:Translate RefSentences_Empty}" Style="{StaticResource Caption1}" IsVisible="{Binding IsEmpty}" />
+
+            <!-- saved sentences -->
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Sentences}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="local:ExampleSentenceItem">
+                        <Border Style="{StaticResource Card}" Padding="12">
+                            <Grid>
+                                <!-- editing -->
+                                <VerticalStackLayout Spacing="6" IsVisible="{Binding IsEditing}">
+                                    <shiny:TextEntry Text="{Binding EditTarget, Mode=TwoWay}" />
+                                    <shiny:TextEntry Text="{Binding EditNative, Mode=TwoWay}" Placeholder="{loc:Translate RefSentences_AddNativePlaceholder}" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <Picker WidthRequest="160" ItemsSource="{Binding Registers, Source={RelativeSource AncestorType={x:Type local:ReferenceSentencesViewModel}}}" SelectedItem="{Binding EditRegister, Mode=TwoWay}" />
+                                        <Button Grid.Column="2" Text="{loc:Translate RefSentences_Save}" Style="{StaticResource PrimaryButton}" Padding="12,4"
+                                                Command="{Binding SaveEditCommand, Source={RelativeSource AncestorType={x:Type local:ReferenceSentencesViewModel}}}" CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="3" Text="{loc:Translate RefSentences_Cancel}" Style="{StaticResource SecondaryButton}" Padding="12,4"
+                                                Command="{Binding CancelEditCommand, Source={RelativeSource AncestorType={x:Type local:ReferenceSentencesViewModel}}}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+
+                                <!-- showing -->
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsNotEditing}">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{Binding TargetSentence}" Style="{StaticResource Body1}" />
+                                        <Label Text="{Binding NativeSentence}" Style="{StaticResource Caption1}" IsVisible="{Binding HasNative}" />
+                                        <FlexLayout Wrap="Wrap" Margin="0,4,0,0">
+                                            <shiny:PillView Text="{Binding CoreText}" Type="Info" Margin="0,0,4,4" IsVisible="{Binding IsCore}" />
+                                            <shiny:PillView Text="{Binding SourceText}" Margin="0,0,4,4" IsVisible="{Binding HasSource}" />
+                                            <shiny:PillView Text="{Binding RegisterText}" Margin="0,0,4,4" IsVisible="{Binding HasRegister}" />
+                                            <shiny:PillView Text="{Binding DifficultyText}" Margin="0,0,4,4" IsVisible="{Binding HasDifficulty}" />
+                                            <shiny:PillView Text="{Binding FlaggedText}" Type="Warning" Margin="0,0,4,4" IsVisible="{Binding IsFlagged}" />
+                                        </FlexLayout>
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Text="{x:Static fonts:MaterialSymbolsFont.More_vert}" VerticalOptions="Start"
+                                            SemanticProperties.Description="{loc:Translate RefSentences_Actions}"
+                                            Command="{Binding ActionsCommand, Source={RelativeSource AncestorType={x:Type local:ReferenceSentencesViewModel}}}" CommandParameter="{Binding .}" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</ContentView>
