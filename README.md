@@ -1,8 +1,11 @@
 # Sentence Studio (Shiny edition)
 
-A port of [davidortinau/SentenceStudio](https://github.com/davidortinau/SentenceStudio), a Korean language-learning
-app, onto Shiny libraries end to end, running on every platform through Platform.Maui.Skia. It has no backend:
-everything lives on the device, and the app calls the AI and speech providers you choose directly.
+This is a port of David Ortinau's [Sentence Studio](https://github.com/davidortinau/SentenceStudio), a Korean
+language-learning app, to Shiny libraries. All credit for the app (its design, features, content and learning approach)
+goes to David and the original repository; this port swaps its stack for Shiny libraries end to end and runs on every
+platform through Platform.Maui.Skia.
+
+It has no backend: everything lives on the device, and the app calls the AI and speech providers you choose directly.
 
 | Concern | Library |
 |---|---|
